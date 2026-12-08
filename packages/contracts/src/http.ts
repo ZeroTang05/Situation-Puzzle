@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ERROR_CODES } from './errors.js';
+import { playerIdSchema } from './player-id.js';
 
 export const languageSchema = z.enum(['zh', 'en']);
 export type Language = z.infer<typeof languageSchema>;
@@ -554,6 +555,7 @@ const profileIdentitySchema = z.object({
 
 export const meResponseSchema = z.object({
   userId: z.string(),
+  playerId: playerIdSchema,
   nickname: z.string(),
   /** 旧版客户端仍读取 email；玩家资料使用 identity。 */
   email: z.string(),

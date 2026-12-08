@@ -17,7 +17,7 @@ import {
 import { freeRoomsRemaining, hasActiveSponsorship, hasLifetimeGrant } from '@jev/domain';
 import { app } from '../context.js';
 import { CurrentUser, type SessionUser, ZodValidationPipe } from '../common/http.js';
-import { type MeResponse, nicknameUpdateRequestSchema, roomHistoryQuerySchema } from '@jev/contracts';
+import { type MeResponse, formatPlayerId, nicknameUpdateRequestSchema, roomHistoryQuerySchema } from '@jev/contracts';
 import { RoomBonusService } from '../billing/room-bonus.service.js';
 import { z } from 'zod';
 import { bindEmailRequestSchema, verifyBoundEmailRequestSchema } from '@jev/contracts';
@@ -35,7 +35,7 @@ export class MeController {
   async me(@CurrentUser() user: SessionUser): Promise<MeResponse> {
     const context = app();
     const now = new Date();
-    const [grants, freeRows, invitedCount, inviteCode, platformRows, [binding]] = await Promise.all([
+    const [grants, freeRows, invitedCount, inviteCode, platformRows, [binding], [profile]] = await Promise.all([
       roomSponsorGrants(context.db.db, user),
       context.db.db.select().from(freeRoomAccounts).where(eq(freeRoomAccounts.userId, user.userId)).limit(1),
       this.roomBonusService.invitedCount(user.userId),
@@ -46,7 +46,9 @@ export class MeController {
         .where(and(eq(account.userId, user.userId), inArray(account.providerId, ['taptap-mini', 'wechat-mini'])))
         .orderBy(account.providerId, account.accountId),
       context.db.db.select({ email: platformEmailBindings.email }).from(platformEmailBindings).where(eq(platformEmailBindings.userId, user.userId)),
+      context.db.db.select({ playerNumber: profiles.playerNumber }).from(profiles).where(eq(profiles.userId, user.userId)),
     ]);
+    if (!profile) throw new Error('找不到当前账号的玩家档案');
     // 有期限授权（月度/注册礼）中最晚的到期日：过期也返回，前端显示「已到期」
     const termUntil = grants
       .filter((g) => g.type !== 'lifetime' && g.status === 'active' && g.effectiveUntil)
@@ -63,6 +65,7 @@ export class MeController {
 
     return {
       userId: user.userId,
+      playerId: formatPlayerId(profile.playerNumber),
       nickname: user.nickname,
       email: user.email,
       emailVerified: user.emailVerified,

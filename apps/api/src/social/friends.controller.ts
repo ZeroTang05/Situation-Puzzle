@@ -2,7 +2,7 @@
  * 好友 HTTP 接口（docs/rebuild/19-FRIENDS-DM-NOTIFICATIONS.md）。
  *
  * GET    /friends                 我的好友列表
- * GET    /friends/search?email=   按邮箱精确查找站内用户（只用于加好友）
+ * GET    /friends/search         按邮箱或玩家 ID 精确查找
  * POST   /friends/requests        发送好友申请
  * GET    /friends/requests        好友申请列表（收到的 + 发出的）
  * POST   /friends/requests/:id/review   同意 / 拒绝
@@ -34,14 +34,14 @@ export class FriendsController {
     return this.friendsService.list(user);
   }
 
-  /** 按邮箱精确查找：刻意不做前缀模糊搜索，避免枚举站内邮箱。 */
+  /** 按邮箱或玩家 ID 精确查找。 */
   @RateLimit({ scope: 'friends.search', limit: 30, windowSeconds: 60, keyBy: 'user' })
   @Get('friends/search')
   async search(
     @CurrentUser() user: SessionUser,
     @Query(new ZodValidationPipe(friendSearchRequestSchema)) query: z.infer<typeof friendSearchRequestSchema>,
   ) {
-    return this.friendsService.search(user, query.email);
+    return this.friendsService.search(user, query);
   }
 
   @RateLimit({ scope: 'friends.request.create', limit: 10, windowSeconds: 60, keyBy: 'user' })
@@ -51,7 +51,8 @@ export class FriendsController {
     @CurrentUser() user: SessionUser,
     @Body(new ZodValidationPipe(friendRequestCreateRequestSchema)) body: z.infer<typeof friendRequestCreateRequestSchema>,
   ) {
-    return this.friendsService.createRequest(user, body.email, body.message);
+    const { message, ...target } = body;
+    return this.friendsService.createRequest(user, target, message);
   }
 
   @RateLimit({ scope: 'friends.request.list', limit: 60, windowSeconds: 60, keyBy: 'user' })

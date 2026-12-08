@@ -10,6 +10,7 @@ import {
   text,
   uuid,
   integer,
+  serial,
   boolean,
   jsonb,
   timestamp,
@@ -62,6 +63,8 @@ export const profiles = pgTable(
     userId: text('user_id')
       .primaryKey()
       .references(() => user.id, { onDelete: 'cascade' }),
+    /** 对外玩家 ID 的序号，每个游戏档案分配一次。 */
+    playerNumber: serial('player_number'),
     nickname: text('nickname').notNull(),
     /** 邀请码：每人一个，注册时生成，存量用户在首次读取时懒生成回填 */
     inviteCode: text('invite_code'),
@@ -69,7 +72,7 @@ export const profiles = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex('profiles_invite_code_uq').on(t.inviteCode)],
+  (t) => [uniqueIndex('profiles_invite_code_uq').on(t.inviteCode), uniqueIndex('profiles_player_number_uq').on(t.playerNumber)],
 );
 
 /** 后台角色：普通玩家没有任何行；权限在 API 服务端逐项校验。 */
