@@ -127,6 +127,8 @@ const envSchema = z.object({
   S3_BACKUP_PREFIX: z.string().optional(),
   /** 自动备份间隔（小时）；0 = 关闭定时备份 */
   BACKUP_INTERVAL_HOURS: z.coerce.number().int().min(0).default(0),
+  /** 保留最近多少份自动备份；0 = 不启用轮转 */
+  BACKUP_SCHEDULED_KEEP: z.coerce.number().int().min(0).default(0),
 
   /** Bootstrap admin：启动时若 user 不存在则创建（按 better-auth 标准 hash 存 account.password）；
    *  写完 user 后插入 role_assignments.role='admin'。已存在则跳过建账号，仅补 admin 角色。
