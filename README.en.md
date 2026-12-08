@@ -10,6 +10,10 @@
 
 [中文](./README.md) | English
 
+<div>
+  <video src="https://github.com/user-attachments/assets/07e2c114-72df-470c-a5f0-bab94d6aade3" controls></video>
+</div>
+
 <p align="center">
   <img src="docs/screenshots/conversation.png" width="240" alt="Gameplay: ask the host Jev and get Yes/No/Irrelevant answers" />
   <img src="docs/screenshots/library.png" width="240" alt="Puzzle library: browse by difficulty and category" />

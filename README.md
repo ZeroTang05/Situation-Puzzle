@@ -10,6 +10,10 @@
 
 中文 | [English](./README.en.md)
 
+<div>
+  <video src="https://github.com/user-attachments/assets/07e2c114-72df-470c-a5f0-bab94d6aade3" controls></video>
+</div>
+
 <p align="center">
   <img src="docs/screenshots/conversation.png" width="240" alt="对局界面：向主持人 Jev 提问，得到 是/否/无关 的回答" />
   <img src="docs/screenshots/library.png" width="240" alt="题库页面：按难度与类别浏览题目" />

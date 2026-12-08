@@ -30,6 +30,7 @@ apps/api        NestJS 服务：认证 auth、题库 catalog、单人 solo、房
 apps/jobs       pg-boss 任务进程：dispatch-room / process-turn / review-puzzle / maintenance
 apps/app        Android 壳工程（Capacitor 8，包名 cn.xiaobaozi.sp，App 名「超好玩海龟汤」）：apps/web 构建产物打进 WebView；插件 @capacitor/app browser clipboard keyboard（OAuth 回流系统浏览器、深链事件、剪贴板邀请过渡、键盘避让）；OAuth 回流端点 `/api/v1/app-session/handoff|exchange`（60 秒随机单次 code + 本机 verifier 校验后换 Bearer 令牌）；M3 交付：签名密钥 `keystores/sp-upload.jks`（gitignored，`keystore.properties` 存在时 gradle 才启用 release 签名，备份要求见 keystores/README.md）、品牌图标与启动屏（scripts/app-icons.mjs + core-splashscreen）、App Links（manifest autoVerify + `apps/web/public/.well-known/assetlinks.json` 域名认领 + 壳内 https 邀请直达）、官网 `/app` 下载页与 `/privacy` 隐私政策；计划与认证适配方案见 docs/rebuild/13-APP-VERSION.md
 apps/miniprogram 微信小程序端（Taro 4.3 + React 18，只编译 weapp，docs/rebuild/20-MINIPROGRAM.md）：功能一比一复刻、界面层按小程序运行时重写；**登录只走微信一键登录**（wx.login code → `POST /auth/wechat-mini/login` code2session 建号/建会话，令牌在响应体；邮箱登录/找回密码已移除，`WECHAT_MINI_APPID/SECRET` 配齐才注册端点，微信账号与 web 邮箱账号相互独立）；复用 @jev/contracts + @jev/i18n 与 App 版 Bearer 令牌链路（api/client.ts + Taro storage），设计变量与基础控件类从 @jev/ui theme.css 平移进 src/app.css；designWidth 375 使 px 值与 web 一致；主体=个体工商户+商户号，AI 类目按深度合成申报（以 MiniMax 名义）；提审内容风险与预案见 20 号文档 §1/§7
+apps/promo      宣传片（Remotion 4，16:9 1280×720 30fps，约 56 秒）：7 个场景（汤面钩子 → 品牌 → 规则 → 手机对局演示 → 多人与用户主持 → 特色 → 收尾），以题库第一题「终点线」贯穿且不露汤底、不放平台信息；配色/判定徽标直接用 @jev/ui 样式与 @jev/i18n 文案，字体为本地思源黑体/宋体（fontsource，渲染前按全片文案预加载）；时长与关键帧在 src/timeline.ts，文案集中在 src/copy.ts，音效提示点由各场景导出；音频来自 Mixkit（Free License，不允许单独再分发，所以 public/audio 不入库，渲染前 `pnpm --dir apps/promo audio` 生成，需系统 ffmpeg）
 packages/contracts   跨端 Zod 契约：HTTP 请求响应、WS 事件、稳定错误码（客户端只准引用这里）
 packages/domain      纯业务规则：房间状态机、排队容量、赞助自然月算法、授权来源判定、好友申请与私聊权限（配单测）
 packages/database    Drizzle 表结构（49 张表）、追加式迁移（drizzle/）、房间事务封装（rooms-tx）、题库导入
@@ -66,6 +67,9 @@ pnpm dev:taptap         # H5 开发预览，代理到真实生产 API，附脱�
 pnpm build:taptap       # TapTap H5 构建（apps/web/dist-taptap）
 pnpm build:taptap:debug # H5 调试包构建（附源码映射与日志工具）
 pnpm package:taptap:debug # H5 调试归档（apps/taptap/artifacts/h5-debug.zip）
+pnpm --dir apps/promo audio   # 宣传片：下载并处理配乐/音效到 public/audio（首次渲染前必跑）
+pnpm --dir apps/promo still   # 宣传片：按 timeline.ts 导出关键帧到 apps/promo/out/stills
+pnpm --dir apps/promo render  # 宣传片：渲染 apps/promo/out/promo-1280x720.mp4（studio 子命令可实时预览）
 ```
 
 部署（服务器上）：`cp .env.example .env && docker compose up -d --build`；
