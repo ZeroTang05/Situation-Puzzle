@@ -7,6 +7,7 @@
  *  - 写操作全部留审计（action / objectType='backup' / objectId=key / reason）。
  */
 import { Injectable, Logger } from '@nestjs/common';
+import { and, desc, eq } from 'drizzle-orm';
 import { auditLogs } from '@jev/database';
 import { DomainError } from '@jev/domain';
 import type { BackupCreateResponse, BackupObject, BackupRestoreResponse, BackupStorageStatus } from '@jev/contracts';
@@ -22,6 +23,8 @@ import {
 
 /** 模块级并发标志：同一时刻只允许一个备份 / 还原任务在跑。 */
 let running = false;
+
+const scheduledReason = '定时自动备份';
 
 @Injectable()
 export class BackupService {
@@ -54,39 +57,41 @@ export class BackupService {
         size: object.size,
         lastModified: object.lastModified,
         createdAt: createdAtFromKey(object.key) ?? object.lastModified,
-      })),
+      })).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     };
   }
 
   /** 创建备份：导出 → gzip → 存入对象存储 → 留审计。 */
   async create(operatorUserId: string | null, reason: string): Promise<BackupCreateResponse> {
     if (!this.status().configured) throw new DomainError('BACKUP_NOT_CONFIGURED', '未接入对象存储，无法创建备份');
-    const prefix = this.prefix();
-    return this.exclusive(async () => {
-      const client = await app().db.pool.connect();
+    return this.exclusive(() => this.createArchive(this.prefix(), operatorUserId, reason));
+  }
+
+  /** 由调用方持有备份任务锁，确保同一时刻只有一套写操作。 */
+  private async createArchive(prefix: string, operatorUserId: string | null, reason: string): Promise<BackupCreateResponse> {
+    const client = await app().db.pool.connect();
+    try {
+      // 导出在一个事务里完成：多表读取同一个快照。
+      await client.query('BEGIN');
+      let archive: BackupArchive;
       try {
-        // 导出在一个事务里完成：多表拿到同一个快照，不会出现「A 表是新的、B 表是旧的」撕裂备份
-        await client.query('BEGIN');
-        let archive: BackupArchive;
-        try {
-          archive = await dumpArchive(client);
-          await client.query('COMMIT');
-        } catch (error) {
-          await client.query('ROLLBACK').catch(() => undefined);
-          throw error;
-        }
-        const body = encodeArchive(archive);
-        const now = new Date();
-        const key = backupKey(prefix, archive.database, now);
-        await this.client().putBackup(key, body);
-        const tableCount = archive.tables.length;
-        const rowCount = archive.tables.reduce((sum, table) => sum + table.rowCount, 0);
-        await this.audit(operatorUserId, 'backup.create', key, reason, { size: body.length, tableCount, rowCount });
-        return { key, size: body.length, createdAt: now.toISOString(), tableCount, rowCount };
-      } finally {
-        client.release();
+        archive = await dumpArchive(client);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw error;
       }
-    });
+      const body = encodeArchive(archive);
+      const now = new Date();
+      const key = backupKey(prefix, archive.database, now);
+      await this.client().putBackup(key, body);
+      const tableCount = archive.tables.length;
+      const rowCount = archive.tables.reduce((sum, table) => sum + table.rowCount, 0);
+      await this.audit(operatorUserId, 'backup.create', key, reason, { size: body.length, tableCount, rowCount });
+      return { key, size: body.length, createdAt: now.toISOString(), tableCount, rowCount };
+    } finally {
+      client.release();
+    }
   }
 
   /**
@@ -124,11 +129,14 @@ export class BackupService {
   /** 删除备份文件。 */
   async remove(operatorUserId: string | null, key: string, reason: string): Promise<void> {
     if (!this.status().configured) throw new DomainError('BACKUP_NOT_CONFIGURED', '未接入对象存储，无法删除备份');
-    return this.exclusive(async () => {
-      this.assertInPrefix(this.prefix(), key);
-      await this.client().deleteBackup(key);
-      await this.audit(operatorUserId, 'backup.delete', key, reason, { key });
-    });
+    return this.exclusive(() => this.removeArchive(operatorUserId, key, reason));
+  }
+
+  /** 手动删除和自动轮转共用范围检查与审计。 */
+  private async removeArchive(operatorUserId: string | null, key: string, reason: string): Promise<void> {
+    this.assertInPrefix(this.prefix(), key);
+    await this.client().deleteBackup(key);
+    await this.audit(operatorUserId, 'backup.delete', key, reason, { key });
   }
 
   /** 下载备份文件本体（后台「下载备份」用）。 */
@@ -149,7 +157,10 @@ export class BackupService {
       this.logger.warn('未接入对象存储，自动备份未启动');
       return;
     }
-    this.timer = setInterval(() => void this.runScheduledBackup(), hours * 3_600_000);
+    this.timer = setInterval(() => {
+      void this.runScheduledBackup().catch((error: unknown) =>
+        this.logger.error('自动备份或轮转失败', error instanceof Error ? error.stack : String(error)));
+    }, hours * 3_600_000);
     this.timer.unref();
     this.logger.log(`自动备份已启动：每 ${hours} 小时一次`);
   }
@@ -161,13 +172,38 @@ export class BackupService {
     }
   }
 
-  private async runScheduledBackup(): Promise<void> {
-    try {
-      const result = await this.create(null, '定时自动备份');
+  /** 执行一次定时任务。上传和创建审计成功后才开始轮转。 */
+  async runScheduledBackup(): Promise<BackupCreateResponse> {
+    return this.exclusive(async () => {
+      const prefix = `${this.prefix()}scheduled/`;
+      const result = await this.createArchive(prefix, null, scheduledReason);
       this.logger.log(`自动备份完成：${result.key}（${result.tableCount} 张表 / ${result.rowCount} 行）`);
-    } catch (error) {
-      this.logger.error('自动备份失败', error instanceof Error ? error.stack : String(error));
+      const keep = app().env.BACKUP_SCHEDULED_KEEP;
+      if (keep > 0) await this.rotateScheduledBackups(prefix, keep);
+      return result;
+    });
+  }
+
+  /** 自动备份存独立目录。旧档案只按最新创建审计识别，手动备份不参与轮转。 */
+  private async rotateScheduledBackups(prefix: string, keep: number): Promise<void> {
+    const { items } = await this.list();
+    const records = await app().db.db
+      .selectDistinctOn([auditLogs.objectId], {
+        key: auditLogs.objectId,
+        operatorUserId: auditLogs.operatorUserId,
+        reason: auditLogs.reason,
+      })
+      .from(auditLogs)
+      .where(and(eq(auditLogs.objectType, 'backup'), eq(auditLogs.action, 'backup.create')))
+      .orderBy(auditLogs.objectId, desc(auditLogs.createdAt));
+    const audited = new Set(records
+      .filter((record) => record.operatorUserId === null && record.reason === scheduledReason)
+      .map((record) => record.key));
+    const expired = scheduledRotationCandidates(items, prefix, audited, keep);
+    for (const { key } of expired) {
+      await this.removeArchive(null, key, '自动备份轮转');
     }
+    if (expired.length > 0) this.logger.log(`自动备份轮转完成：清理 ${expired.length} 份旧备份`);
   }
 
   /** 独占执行：已有任务在跑就拒绝，避免备份与还原互相踩。 */
@@ -257,4 +293,17 @@ export class BackupService {
       forcePathStyle: env.S3_FORCE_PATH_STYLE === 'true',
     };
   }
+}
+
+/** 从按时间倒序的列表中选出可轮转的自动档案。只有专用目录直属文件和审计确认的档案可被删除。 */
+export function scheduledRotationCandidates(
+  items: readonly BackupObject[],
+  prefix: string,
+  audited: ReadonlySet<string | null>,
+  keep: number,
+): BackupObject[] {
+  if (keep <= 0) return [];
+  return items
+    .filter(({ key }) => audited.has(key) || (key.startsWith(prefix) && !key.slice(prefix.length).includes('/')))
+    .slice(keep);
 }
