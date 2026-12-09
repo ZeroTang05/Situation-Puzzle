@@ -77,17 +77,7 @@ html.taptap-h5 .topbar .creation-topbar-meta > .creation-status { display: block
 }
 html.taptap-h5 .game-topbar-action:empty { display: none; }
 
-/* 滚动后仍保持右上角空白，浮层也避开同一高度。 */
-html.taptap-h5 body::before {
-  content: '';
-  position: fixed;
-  top: var(--taptap-viewport-top);
-  right: 0;
-  width: var(--taptap-controls-width);
-  height: calc(env(safe-area-inset-top, 0px) + 44px);
-  background: var(--bg);
-  z-index: 1999;
-}
+/* 弹窗和提示消息避开 TapTap 顶部控件。 */
 html.taptap-h5 .jev-dialog {
   top: calc(var(--taptap-viewport-top) + (var(--taptap-viewport-height) + env(safe-area-inset-top, 0px) + 44px) / 2);
   max-height: calc(var(--taptap-viewport-height) - env(safe-area-inset-top, 0px) - 76px);
