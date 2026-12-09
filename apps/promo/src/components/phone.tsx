@@ -3,10 +3,11 @@
  * .turn / .turn-bubble / .hint-capsule / .story-card），逻辑宽度 340px，整体放大显示。
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { Img, staticFile } from 'remotion';
+import { Img } from 'remotion';
 import { confidenceLabel } from '@jev/i18n';
 import { RGB } from '../anim';
 import { SANS } from '../fonts';
+import { storySeaUrl } from '../visual-assets';
 import { VerdictBadge } from './verdict-badge';
 
 export const PHONE_W = 340;
@@ -85,7 +86,7 @@ export function StoryCard({ label, text }: { label: string; text: string }) {
         flex: 'none',
       }}
     >
-      <Img src={staticFile('story-sea.jpg')} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 45%' }} />
+      <Img src={storySeaUrl} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 45%' }} />
       <div style={{ position: 'relative' }}>
         <p style={{ margin: '0 0 3px', fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>{label}</p>
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>{text}</p>

@@ -1,5 +1,5 @@
 /**
- * 品牌图标（apps/web/public/icon.svg 的同款路径）拆成三层分别做动画：
+ * 品牌图标（assets/public/icon.svg 的同款路径）拆成三层分别做动画：
  * 汤碗升起、问号一笔写出、问号的点落进汤里。
  */
 interface LogoProps {

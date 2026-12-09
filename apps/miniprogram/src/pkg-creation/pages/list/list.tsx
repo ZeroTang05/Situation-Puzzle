@@ -3,7 +3,7 @@
  * 状态筛选（草稿/审核中/已发布分桶计数）、整卡点进编辑器、已发布作品带「游玩」入口。
  * 小程序差异：未登录时显示「登录后创作」引导卡（登录成功 navigateBack 回来后
  * useJevSession 的 onShow 自动重拉，等价 web 的 Navigate(/login?next=…)）；
- * 空态图标用主包 assets/icon.png（web 用 icon.svg）；
+ * 空态图标和首页共用根目录的品牌 PNG。
  * 「游玩」进主包单人页（solo 页按界面语言开局，web 会带作品语言 ?lang= 参数，见最终报告）。
  */
 import { useState, type ReactNode } from 'react'
@@ -20,7 +20,7 @@ import { compactVoteCount } from '../../../game/game-display'
 import { VoteIcon } from '../../../game/components'
 import { formatDefaultDate } from '../../../ui/dates'
 import { creationCopy, creationStatusLabel } from '../../copy'
-import iconPng from '../../../assets/icon.png'
+import iconPng from '../../../../../../assets/public/icon.png'
 import '../../creation.css'
 
 /** 筛选分桶：草稿单独一类；已发布含被下架（卡片上仍有状态标签）；其余都算审核流程中 */

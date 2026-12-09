@@ -12,6 +12,8 @@ pnpm package:taptap
 
 归档为 `artifacts/h5.zip` 与 `artifacts/h5-debug.zip`，均只有一个顶层 `game/` 目录。
 
+截图、宣传图、玩法录屏和审核图片统一存放在仓库根目录的 `assets/media/`。
+
 ## TapTap 适配
 
 - **登录**：H5 构建的登录页只渲染「TapTap 一键登录」。TapTap 容器注入 `window.tap`，`tap.login` 拿临时 code，服务端 `POST /auth/taptap-mini/login` 走官方 code2Session 换 openid 建号建会话，令牌按 H5 的 Bearer 链路保存；普通浏览器无 tap 桥时提示「请在 TapTap 中打开」。服务器需配置 `TAPTAP_MINI_APPID` / `TAPTAP_MINI_SECRET`，配置见 [配置清单](../../docs/rebuild/22-TAPTAP-CONFIG.md)。

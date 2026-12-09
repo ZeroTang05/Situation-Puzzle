@@ -2,13 +2,14 @@
  * ③ 规则（13–20s）：汤面 vs 汤底两张卡片，再弹出 Jev 的三种回答。
  */
 import type { ReactNode } from 'react';
-import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Img, useCurrentFrame } from 'remotion';
 import { pop, progress, riseIn, RGB } from '../anim';
 import { SeaBackground } from '../components/sea-background';
 import { VerdictBadge } from '../components/verdict-badge';
 import { SANS } from '../fonts';
 import type { Cue } from '../cues';
 import { RULES } from '../copy';
+import { storySeaUrl } from '../visual-assets';
 
 const BADGES = ['yes', 'no', 'irrelevant'] as const;
 const LOCK_AT = 44;
@@ -38,7 +39,7 @@ function Card({ label, note, children, accent, appear, image }: { label: string;
         boxShadow: `0 20px 60px rgba(0,0,0,.4), 0 0 40px rgba(${accent}, 0.08)`,
       }}
     >
-      {image && <Img src={staticFile('story-sea.jpg')} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.85 }} />}
+      {image && <Img src={storySeaUrl} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.85 }} />}
       <div style={{ position: 'relative', display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 16 }}>
         <span style={{ fontSize: 34, fontWeight: 900, color: `rgb(${accent})` }}>{label}</span>
         <span style={{ fontSize: 18, color: 'var(--muted)', fontWeight: 500 }}>{note}</span>

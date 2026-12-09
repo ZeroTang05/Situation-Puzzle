@@ -13,6 +13,12 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     // 用本机已装的 build-tools；AGP 默认要 35.0.0（未安装且无法自动下载）
     buildToolsVersion "36.0.0"
+    sourceSets {
+        main {
+            // 启动图标存放在项目根目录的素材库。
+            res.srcDirs += file('../../../../assets/android/res')
+        }
+    }
     defaultConfig {
         applicationId "cn.xiaobaozi.sp"
         minSdkVersion rootProject.ext.minSdkVersion

@@ -37,7 +37,7 @@ import { Loading } from '../../../ui/loading'
 import { DialogHost, Modal, useDialog } from '../../../ui/dialog'
 import { goBack } from '../../../ui/back'
 import { inviteWebLink } from '../../invite-link'
-import storySea from '../../../assets/story-sea.jpg'
+import storySea from '../../../../../../assets/game/story-sea.jpg'
 import '../../room.css'
 
 export default function Room(): ReactNode {

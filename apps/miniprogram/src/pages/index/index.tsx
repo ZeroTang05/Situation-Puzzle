@@ -18,7 +18,7 @@ import { openOrGetLobby, lobbyPath } from '../../lobby/create-lobby'
 import { NotificationBell } from '../../notification/notification-bell'
 import { formatDateTime } from '../../ui/dates'
 import { Modal } from '../../ui/dialog'
-import iconPng from '../../assets/icon.png'
+import iconPng from '../../../../../assets/public/icon.png'
 
 export default function Index(): ReactNode {
   const { copy, language } = useLanguage()

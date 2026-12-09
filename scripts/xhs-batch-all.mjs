@@ -6,11 +6,11 @@
  *
  * 规则：
  * - 从 state.json 的 nextIndex 起逐题调用 xhs-daily.mjs run（完全复用日更流水线，不改它）
- * - 日期从 --start-date 开始连续 +1 天，输出目录仍为 data/xhs/output/<日期>/
+ * - 日期从 --start-date 开始连续 +1 天，素材写入 assets/xhs/output/<日期>/
  * - 文案 hook/guide/hashtags 由内置模板轮换生成（互动口吻；不写图序、不提"下一篇"）
  * - 某日期已在 state.history 里则跳过（中断后重跑安全，不会重复消耗题号）
  * - 题目全部发完后额外渲染一张收官汤底卡（第 446 题的答案，日更流水线覆盖不到它）
- * - 产出 data/xhs/output/batch-manifest.json 汇总清单，最后做一次落盘自审计
+ * - 产出 assets/xhs/output/batch-manifest.json 汇总清单，最后做一次落盘自审计
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,11 +20,12 @@ import { renderCards } from './xhs-poster.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data', 'xhs');
+const MEDIA_DIR = path.join(ROOT, 'assets', 'xhs');
 const STATE_PATH = path.join(DATA_DIR, 'state.json');
 const LIBRARY_PATH = path.join(ROOT, 'data', 'library.json');
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
 const DAILY = path.join(ROOT, 'scripts', 'xhs-daily.mjs');
-const MANIFEST_PATH = path.join(DATA_DIR, 'output', 'batch-manifest.json');
+const MANIFEST_PATH = path.join(MEDIA_DIR, 'output', 'batch-manifest.json');
 
 const log = (...a) => process.stderr.write(`[xhs-batch] ${a.join(' ')}\n`);
 
@@ -162,7 +163,7 @@ for (let index = startIndex; index <= library.length; index++) {
 // 第 446 题的答案没有"下一篇"可揭晓，日更流水线跑不到；这里按同一版式补一张收官卡
 const last = library[library.length - 1];
 const finaleDate = dateOf(library.length + 1);
-const finaleDir = path.join(DATA_DIR, 'output', finaleDate);
+const finaleDir = path.join(MEDIA_DIR, 'output', finaleDate);
 if (!fs.existsSync(path.join(finaleDir, 'meta.json'))) {
   fs.mkdirSync(finaleDir, { recursive: true });
   for (const f of fs.readdirSync(finaleDir)) {
@@ -180,7 +181,7 @@ if (!fs.existsSync(path.join(finaleDir, 'meta.json'))) {
         title: last.title,
         text: last.answer,
         footer: '🎉 全系列完 · 感谢追更',
-        background: path.join(DATA_DIR, config.backgrounds.bottom),
+        background: path.join(MEDIA_DIR, config.backgrounds.bottom),
         cssVariant: 'warm',
       },
     ],

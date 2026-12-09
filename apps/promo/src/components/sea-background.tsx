@@ -2,8 +2,9 @@
  * 深海背景：底色与光晕取自站点 body 背景（theme.css），
  * 可叠加站内汤面同款海底图，并有缓慢上浮的气泡粒子。
  */
-import { AbsoluteFill, Img, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Img, interpolate, random, useCurrentFrame, useVideoConfig } from 'remotion';
 import { RGB } from '../anim';
+import { storySeaUrl } from '../visual-assets';
 
 const BUBBLES = Array.from({ length: 34 }, (_, i) => ({
   x: random(`bx-${i}`) * 1280,
@@ -22,7 +23,7 @@ export function SeaBackground({ image = 0, glow = 1 }: { image?: number; glow?: 
     <AbsoluteFill style={{ background: '#010b18', overflow: 'hidden' }}>
       {image > 0 && (
         <Img
-          src={staticFile('story-sea.jpg')}
+          src={storySeaUrl}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: image, transform: `scale(${zoom})` }}
         />
       )}

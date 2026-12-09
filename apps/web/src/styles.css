@@ -722,7 +722,7 @@ html.taptap-h5 .hero-heading .help-btn { -webkit-tap-highlight-color: transparen
   margin-top: 8px;
   padding: 12px;
   border: 1px solid var(--line);
-  background: url('./assets/story-sea.jpg') center 45% / cover;
+  background: url('../../../assets/game/story-sea.jpg') center 45% / cover;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

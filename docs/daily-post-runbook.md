@@ -12,8 +12,8 @@
 3. **正文文案** —— 今日题目（长度小于 20 字符） + 作者声明 + "答案在下一篇笔记揭晓"
 
 版式是**统一背景的卡片流**：全系列共用两张无文字暗黑背景图——
-汤面用冷蓝走廊（`data/xhs/assets/background-face.jpg`），
-汤底用红光开门（`data/xhs/assets/background-bottom.jpg`），两者一眼能区分开。
+汤面用冷蓝走廊（`assets/xhs/assets/background-face.jpg`），
+汤底用红光开门（`assets/xhs/assets/background-bottom.jpg`），两者一眼能区分开。
 
 每张卡片的**正文字数动态均衡**：脚本按总量算卡片数，再把正文均分到各张
 （每张大致 100～130 字），所以不会出现"一张图只有十几个字"的碎卡；

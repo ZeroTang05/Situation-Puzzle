@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 // 本地开发时代理到的 API 地址；8080 被占用时用 API_PROXY_TARGET 换端口。
 const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:8080';
@@ -17,6 +18,7 @@ export default defineConfig(({ mode, command }) => {
   }
   return {
     base: h5 ? './' : '/',
+    publicDir: fileURLToPath(new URL('../../assets/public/', import.meta.url)),
     define: {
       'import.meta.env.VITE_TAPTAP_H5': JSON.stringify(String(h5)),
       'import.meta.env.VITE_TAPTAP_DEBUG': JSON.stringify(String(debug)),

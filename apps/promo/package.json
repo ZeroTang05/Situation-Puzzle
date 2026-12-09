@@ -7,7 +7,7 @@
     "studio": "remotion studio src/index.tsx",
     "audio": "node scripts/prepare-audio.ts",
     "still": "node scripts/render-stills.ts",
-    "render": "remotion render src/index.tsx Promo out/promo-1280x720.mp4 --codec=h264 --crf=16"
+    "render": "remotion render src/index.tsx Promo ../../assets/media/promo/promo-1280x720.mp4 --codec=h264 --crf=16"
   },
   "dependencies": {
     "@fontsource/noto-sans-sc": "5.3.2",

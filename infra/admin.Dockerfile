@@ -23,6 +23,7 @@ COPY packages/ui ./packages/ui
 
 COPY tsconfig.base.json /app/tsconfig.base.json
 COPY apps/admin ./apps/admin
+COPY assets/public ./assets/public
 
 # vite 依赖预打包/增量构建缓存也挂到 mount：源码二次构建显著加速
 # 走标准 build（先 tsc --noEmit 再 vite build）。apps/admin 的 tsconfig 已切到

@@ -1,9 +1,9 @@
 /**
- * 从品牌图标 apps/web/public/icon.svg 生成 Android 启动器图标全密度 PNG。
+ * 从品牌图标 assets/public/icon.svg 生成 Android 启动器图标全密度 PNG。
  *
  *   node scripts/app-icons.mjs
  *
- * 产物（写入 apps/app/android/app/src/main/res/）：
+ * 产物写入 assets/android/res/。
  *   mipmap-{mdpi..xxxhdpi}/ic_launcher.png            方形（圆角外透明）
  *   mipmap-{mdpi..xxxhdpi}/ic_launcher_round.png      圆形背景
  *   mipmap-{mdpi..xxxhdpi}/ic_launcher_foreground.png 自适应前景层（图案居中安全区）
@@ -17,8 +17,8 @@ import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './playwright-runtime.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ICON = path.join(ROOT, 'apps/web/public/icon.svg');
-const RES = path.join(ROOT, 'apps/app/android/app/src/main/res');
+const ICON = path.join(ROOT, 'assets/public/icon.svg');
+const RES = path.join(ROOT, 'assets/android/res');
 
 // 密度 → 像素：旧版启动器图标 48dp 基准、自适应前景层 108dp 画布
 const LAUNCHER_SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };

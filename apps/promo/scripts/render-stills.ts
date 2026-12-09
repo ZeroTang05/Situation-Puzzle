@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { KEYFRAMES, SCENE_STARTS } from '../src/timeline.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = path.join(root, 'out', 'stills');
+const outDir = path.resolve(root, '../../assets/media/promo/stills');
 mkdirSync(outDir, { recursive: true });
 
 const filters = process.argv.slice(2);

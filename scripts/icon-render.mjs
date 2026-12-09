@@ -1,10 +1,9 @@
 /**
  * 把 SVG 图标栅格化成 PNG。
  *
- *   node scripts/icon-render.mjs [--icon apps/web/public/icon.svg] [--out <目录>] [--size 1024] [--name icon]
+ *   node scripts/icon-render.mjs [--icon assets/public/icon.svg] [--out <目录>] [--size 1024] [--name icon]
  *
- * 默认渲染 apps/web/public/icon.svg 到 apps/web/public/，
- * 产物 icon.png（1024×1024）——网页端目前只有 SVG，PNG 版供上传头像/封面等场景用。
+ * 默认把 assets/public/icon.svg 渲染为同目录的 icon.png（1024×1024），供各端及宣传素材使用。
  * 走 Playwright 真实渲染，SVG 原样保留，不重新设计。
  */
 import fs from 'node:fs';
@@ -19,7 +18,7 @@ function argValue(flag, fallback) {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 }
 
-const iconRel = argValue('--icon', 'apps/web/public/icon.svg');
+const iconRel = argValue('--icon', 'assets/public/icon.svg');
 const outDir = path.resolve(ROOT, argValue('--out', path.dirname(iconRel)));
 const size = Number(argValue('--size', 1024));
 const name = argValue('--name', 'icon');

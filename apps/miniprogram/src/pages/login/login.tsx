@@ -14,7 +14,7 @@ import { useLanguage } from '../../state/language'
 import { notifySessionChanged } from '../../state/session'
 import { goBack } from '../../ui/back'
 import { displayAuthError } from '@jev/i18n'
-import iconPng from '../../assets/icon.png'
+import iconPng from '../../../../../assets/public/icon.png'
 
 /** 登录完成后的去向：有页面栈就返回来源页（来源页 onShow 会重拉会话），否则回首页 */
 function finishLogin(): void {

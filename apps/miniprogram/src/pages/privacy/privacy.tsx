@@ -8,7 +8,7 @@ import Taro from '@tarojs/taro'
 import { Button, Image, Text, View } from '@tarojs/components'
 import { useLanguage } from '../../state/language'
 import { goBack } from '../../ui/back'
-import iconPng from '../../assets/icon.png'
+import iconPng from '../../../../../assets/public/icon.png'
 
 const zh = {
   title: '隐私政策',

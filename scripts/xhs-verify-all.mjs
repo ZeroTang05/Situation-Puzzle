@@ -65,7 +65,7 @@ for (let index = 1; index <= library.length; index++) {
 
 // 收官卡（日期 = 第 446 天的下一天）
 const finaleDate = new Date(Date.UTC(2026, 10, 5 + library.length - 10 + 1)).toISOString().slice(0, 10);
-const finaleDir = path.join(ROOT, 'data/xhs/output', finaleDate);
+const finaleDir = path.join(ROOT, 'assets/xhs/output', finaleDate);
 if (!fs.existsSync(path.join(finaleDir, 'meta.json'))) {
   fail(`收官卡 ${finaleDate} 缺 meta.json`);
 } else {
@@ -83,7 +83,7 @@ if (!fs.existsSync(path.join(finaleDir, 'meta.json'))) {
 }
 
 // 批产清单
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/xhs/output/batch-manifest.json'), 'utf8'));
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/xhs/output/batch-manifest.json'), 'utf8'));
 if (manifest.fullHistory.length !== library.length) fail(`清单 fullHistory ${manifest.fullHistory.length}`);
 
 console.log(`卡片图总数：${pngCount}`);

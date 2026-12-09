@@ -19,6 +19,7 @@ import { renderCards, makeCoverJpeg } from './xhs-poster.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data', 'xhs');
+const MEDIA_DIR = path.join(ROOT, 'assets', 'xhs');
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
 const STATE_PATH = path.join(DATA_DIR, 'state.json');
 const TEMPLATE_PATH = path.join(DATA_DIR, 'copy-template.txt');
@@ -274,7 +275,7 @@ function commandPlan(dateArg) {
   const today = library[index - 1];
   const prev = index > 1 ? library[index - 2] : null;
   const template = fs.readFileSync(TEMPLATE_PATH, 'utf8');
-  const bgPath = path.join(DATA_DIR, config.backgrounds.face);
+  const bgPath = path.join(MEDIA_DIR, config.backgrounds.face);
 
   const plan = {
     date,
@@ -284,7 +285,7 @@ function commandPlan(dateArg) {
     today: { ...puzzleFacts(today, sources), story: today.story },
     prev: prev ? { index: index - 1, ...puzzleFacts(prev, sources), answer: prev.answer } : null,
     backgrounds: Object.fromEntries(
-      Object.entries(config.backgrounds).map(([k, v]) => [k, path.relative(ROOT, path.join(DATA_DIR, v))]),
+      Object.entries(config.backgrounds).map(([k, v]) => [k, path.relative(ROOT, path.join(MEDIA_DIR, v))]),
     ),
     cardCharLimit: config.cardCharLimit,
     copyTemplate: template,
@@ -309,7 +310,7 @@ function commandPlan(dateArg) {
 async function commandBackground() {
   const config = loadConfig();
   const kind = argValue('--kind') === 'bottom' ? 'bottom' : 'face';
-  const outPath = path.join(DATA_DIR, config.backgrounds[kind]);
+  const outPath = path.join(MEDIA_DIR, config.backgrounds[kind]);
   if (fs.existsSync(outPath) && !hasFlag('--force')) {
     process.stdout.write(
       `${JSON.stringify({ ok: true, skipped: true, kind, path: path.relative(ROOT, outPath) }, null, 2)}\n`,
@@ -354,7 +355,7 @@ async function commandRun(inputArg) {
   const prev = index > 1 ? library[index - 2] : null;
 
   const backgroundMode = config.backgroundMode === 'css' ? 'css' : 'image';
-  const bgOf = (kind) => path.join(DATA_DIR, config.backgrounds[kind]);
+  const bgOf = (kind) => path.join(MEDIA_DIR, config.backgrounds[kind]);
   if (backgroundMode === 'image') {
     for (const kind of ['face', ...(prev ? ['bottom'] : [])]) {
       if (!fs.existsSync(bgOf(kind))) {
@@ -365,7 +366,7 @@ async function commandRun(inputArg) {
     }
   }
 
-  const outDir = path.join(DATA_DIR, 'output', date);
+  const outDir = path.join(MEDIA_DIR, 'output', date);
   fs.mkdirSync(outDir, { recursive: true });
   // 清掉上一轮遗留的卡片
   for (const f of fs.readdirSync(outDir)) {

@@ -22,6 +22,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store,sharin
 COPY tsconfig.base.json /app/tsconfig.base.json
 COPY apps ./apps
 COPY packages ./packages
+COPY assets/public ./assets/public
+COPY assets/game ./assets/game
 
 # vite 依赖预打包/增量构建缓存也挂到 mount：源码二次构建从 ~1min 降到 ~5s
 # 走标准 build（先 tsc --noEmit 再 vite build）。apps/web 的 tsconfig 已切到

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="apps/web/public/icon.svg" width="112" alt="超好玩海龟汤" />
+  <img src="assets/public/icon.svg" width="112" alt="超好玩海龟汤" />
 
 # 超好玩海龟汤
 
@@ -15,9 +15,9 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/conversation.png" width="240" alt="对局界面：向主持人 Jev 提问，得到 是/否/无关 的回答" />
-  <img src="docs/screenshots/library.png" width="240" alt="题库页面：按难度与类别浏览题目" />
-  <img src="docs/screenshots/profile.png" width="240" alt="我的页面：昵称、会员与游玩记录" />
+  <img src="assets/screenshots/conversation.png" width="240" alt="对局界面：向主持人 Jev 提问，得到 是/否/无关 的回答" />
+  <img src="assets/screenshots/library.png" width="240" alt="题库页面：按难度与类别浏览题目" />
+  <img src="assets/screenshots/profile.png" width="240" alt="我的页面：昵称、会员与游玩记录" />
 </p>
 
 </div>

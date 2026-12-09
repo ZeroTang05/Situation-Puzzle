@@ -18,7 +18,7 @@ import { LoginPrompt } from '../../../ui/login-prompt'
 import { HintCapsule, LargeModelToggle, TurnCard, useHintPlayer, type PreviewTurn } from '../../../game/components'
 import { previewStore, type PreviewSessionRow } from '../../preview-store'
 import { creationCopy } from '../../copy'
-import storySea from '../../../assets/story-sea.jpg'
+import storySea from '../../../../../../assets/game/story-sea.jpg'
 import '../../creation.css'
 
 export default function CreationPreview(): ReactNode {

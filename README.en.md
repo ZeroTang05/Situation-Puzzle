@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="apps/web/public/icon.svg" width="112" alt="超好玩海龟汤" />
+  <img src="assets/public/icon.svg" width="112" alt="超好玩海龟汤" />
 
 # 超好玩海龟汤
 
@@ -15,9 +15,9 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/conversation.png" width="240" alt="Gameplay: ask the host Jev and get Yes/No/Irrelevant answers" />
-  <img src="docs/screenshots/library.png" width="240" alt="Puzzle library: browse by difficulty and category" />
-  <img src="docs/screenshots/profile.png" width="240" alt="Profile page: nickname, membership and play history" />
+  <img src="assets/screenshots/conversation.png" width="240" alt="Gameplay: ask the host Jev and get Yes/No/Irrelevant answers" />
+  <img src="assets/screenshots/library.png" width="240" alt="Puzzle library: browse by difficulty and category" />
+  <img src="assets/screenshots/profile.png" width="240" alt="Profile page: nickname, membership and play history" />
 </p>
 
 </div>

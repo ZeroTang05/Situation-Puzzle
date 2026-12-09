@@ -21,7 +21,7 @@ import { goBack } from '../../ui/back'
 import { Loading } from '../../ui/loading'
 import { Toast } from '../../ui/toast'
 import { DialogHost, useDialog } from '../../ui/dialog'
-import storySea from '../../assets/story-sea.jpg'
+import storySea from '../../../../../assets/game/story-sea.jpg'
 
 type InputMode = 'ask' | 'solve'
 

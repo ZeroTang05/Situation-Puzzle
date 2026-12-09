@@ -81,6 +81,8 @@ export default defineConfig(async (merge) => {
     framework: 'react',
     compiler: { type: 'webpack5', prebundle: { enable: false } },
     mini: {
+      // 共享图片从仓库根目录引用，构建时统一写入小程序包内的 assets 目录。
+      imageUrlLoaderOption: { name: 'assets/[name].[contenthash:8][ext]' },
       // .mjs 兜底转译：compile.include 挂的脚本规则对 .js 生效、对 .mjs 实测不生效
       // （better-call / @better-auth/core 只发 .mjs，带 ES2022 class 私有字段 #field，
       // 微信预览器解析即报 Invalid token）。这里给同一批包的 .mjs 单独挂 babel。
