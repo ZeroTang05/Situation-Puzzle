@@ -148,6 +148,13 @@
       "when": 1811000000000,
       "tag": "0020_platform_email_and_ad_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1812000000000,
+      "tag": "0021_player_ids",
+      "breakpoints": true
     }
   ]
 }

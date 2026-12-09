@@ -15,6 +15,7 @@ import { and, eq } from 'drizzle-orm';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import * as schemaModule from '@jev/database/schema';
 import type { DbHandle } from '@jev/database';
+import { formatPlayerId, parseFriendSearchInput } from '@jev/contracts';
 import { setAppContext } from '../context.js';
 import { FriendsService } from './friends.service.js';
 import { ChatService } from './chat.service.js';
@@ -57,6 +58,7 @@ describe.runIf(!!databaseUrl)('好友 / 私聊 / 通知（真实数据库）', (
     handle = { db, pool, tx: (fn) => db.transaction(fn as never) as never, close: () => pool.end() };
     setAppContext({
       db: handle,
+      env: { BETA_OPEN_ROOM: false },
       jev: { model: 'test-model', promptVersion: 'v-test', threshold: 0.5, language: 'zh' },
       queue: {
         async sendJob() { return null; },
@@ -114,24 +116,24 @@ describe.runIf(!!databaseUrl)('好友 / 私聊 / 通知（真实数据库）', (
   // ---------- 好友 ----------
 
   it('按邮箱精确搜索：找到用户并给出当前关系', async () => {
-    const found = await friends.search(alice, 'bob@example.com');
+    const found = await friends.search(alice, { email: 'bob@example.com' });
     expect(found.found).toBe(true);
     expect(found.userId).toBe(bob.userId);
     expect(found.nickname).toBe('小博');
     expect(found.relation).toBe('none');
 
-    const missing = await friends.search(alice, 'nobody@example.com');
+    const missing = await friends.search(alice, { email: 'nobody@example.com' });
     expect(missing.found).toBe(false);
     expect(missing.relation).toBe('none');
   });
 
   it('搜索自己时关系是 self', async () => {
-    const found = await friends.search(alice, 'alice@example.com');
+    const found = await friends.search(alice, { email: 'alice@example.com' });
     expect(found.relation).toBe('self');
   });
 
   it('发申请后：对方能看到待审申请，发起方看到的是 outgoing', async () => {
-    await friends.createRequest(alice, 'bob@example.com', '一起玩一局？');
+    await friends.createRequest(alice, { email: 'bob@example.com' }, '一起玩一局？');
     const incoming = await friends.listRequests(bob);
     const pending = incoming.requests.find((r) => r.direction === 'incoming');
     expect(pending?.userId).toBe(alice.userId);
@@ -142,7 +144,7 @@ describe.runIf(!!databaseUrl)('好友 / 私聊 / 通知（真实数据库）', (
     expect(outgoing.requests.find((r) => r.direction === 'outgoing')?.userId).toBe(bob.userId);
 
     // 对方给我发了申请之后，我再反向发会被拒（双向互斥）
-    await expect(friends.createRequest(bob, 'alice@example.com')).rejects.toThrow(/已经申请/);
+    await expect(friends.createRequest(bob, { email: 'alice@example.com' })).rejects.toThrow(/已经申请/);
   });
 
   it('申请-同意：建立双向好友关系并建会话', async () => {
@@ -165,7 +167,7 @@ describe.runIf(!!databaseUrl)('好友 / 私聊 / 通知（真实数据库）', (
     expect(friendList.friends[0]!.conversationId).toBe(conversations[0]!.id);
 
     // 已经是好友就不能再申请
-    await expect(friends.createRequest(alice, 'bob@example.com')).rejects.toThrow(/已经是好友/);
+    await expect(friends.createRequest(alice, { email: 'bob@example.com' })).rejects.toThrow(/已经是好友/);
   });
 
   it('同一条申请不能处理两次', async () => {
@@ -175,7 +177,7 @@ describe.runIf(!!databaseUrl)('好友 / 私聊 / 通知（真实数据库）', (
   });
 
   it('非申请接收方不能处理申请', async () => {
-    const created = await friends.createRequest(alice, 'carol@example.com');
+    const created = await friends.createRequest(alice, { email: 'carol@example.com' });
     // bob 是无关第三方：不能处理 alice 与 carol 之间的申请
     await expect(friends.reviewRequest(bob, created.requestId, true)).rejects.toThrow(/只有收到申请的人/);
     // 发起人自己也不能处理
@@ -208,7 +210,7 @@ describe.runIf(!!databaseUrl)('好友 / 私聊 / 通知（真实数据库）', (
     expect((await chat.listMessages(alice, conversationId)).messages).toEqual([]);
 
     // 重新通过真实好友申请恢复关系，后面的正常收发继续复用原会话。
-    const request = await friends.createRequest(alice, bob.email, '重新添加');
+    const request = await friends.createRequest(alice, { email: bob.email }, '重新添加');
     await friends.reviewRequest(bob, request.requestId, true);
     expect(await handle.db.select().from(schemaModule.conversations)).toHaveLength(1);
   });
@@ -389,6 +391,23 @@ describe.runIf(!!databaseUrl)('好友 / 私聊 / 通知（真实数据库）', (
       await blocker.query('ROLLBACK');
       blocker.release();
     }
+  });
+
+  it('没有邮箱的 TapTap 账号可通过唯一玩家 ID 搜索并接受好友申请', async () => {
+    const player = { ...session('taptap-player', '海龟侦探'), email: 'tap-e2e@taptap.invalid', miniPlatform: 'taptap-mini' as const };
+    await handle.db.insert(schemaModule.user).values({ id: player.userId, name: player.nickname, email: player.email, emailVerified: true });
+    const [profile] = await handle.db.insert(schemaModule.profiles).values({ userId: player.userId, nickname: player.nickname }).returning();
+    const playerId = formatPlayerId(profile!.playerNumber);
+    const [challenger] = await handle.db.select().from(schemaModule.profiles).where(eq(schemaModule.profiles.userId, alice.userId));
+    expect(playerId).not.toBe(formatPlayerId(challenger!.playerNumber));
+    const lookup = parseFriendSearchInput(` ${playerId.toLowerCase()} `)!;
+    expect(await friends.search(alice, lookup)).toEqual({ found: true, userId: player.userId, nickname: player.nickname, relation: 'none' });
+    expect(await friends.search(player, lookup)).toMatchObject({ relation: 'self' });
+    expect(parseFriendSearchInput(playerId.slice(0, -1))).toBeNull();
+    const { requestId } = await friends.createRequest(alice, lookup);
+    expect(await friends.search(alice, lookup)).toMatchObject({ relation: 'pending_outgoing' });
+    await friends.reviewRequest(player, requestId, true);
+    expect(await friends.search(alice, lookup)).toMatchObject({ relation: 'friends' });
   });
 
   /** 用真实 PostgreSQL 锁等待确认先后顺序，不依赖固定延时。 */

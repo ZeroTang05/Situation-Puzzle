@@ -3,7 +3,7 @@
  *
  * 三条产品口径（docs/rebuild/19-FRIENDS-DM-NOTIFICATIONS.md）：
  *  1. A→B 与 B→A 互斥：同一对用户同时最多一条待审申请（数据库部分唯一索引兜底）
- *  2. 邮箱只做精确匹配，不做前缀模糊搜索（避免枚举站内邮箱）
+ *  2. 邮箱和玩家 ID 只做精确匹配
  *  3. 好友关系是双向两行，删好友要删两行
  *
  * 并发：两条申请同时到达时靠 friend_requests_pending_pair_uq 拦住，
@@ -12,6 +12,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, ne, or } from 'drizzle-orm';
 import { conversations, friendRequests, friendships } from '@jev/database';
+import type { FriendLookup, FriendSearchResult } from '@jev/contracts';
 import {
   DomainError,
   displayNickname,
@@ -23,7 +24,7 @@ import {
 } from '@jev/domain';
 import { app } from '../context.js';
 import type { SessionUser } from '../common/http.js';
-import { findUserByEmail, insertNotification, nicknamesOf, pendingRequesterBetween, relationOf } from './social.repository.js';
+import { findFriendTarget, insertNotification, nicknamesOf, pendingRequesterBetween, relationOf } from './social.repository.js';
 
 /** PostgreSQL 唯一冲突（23505）。 */
 function isUniqueViolation(err: unknown): boolean {
@@ -64,16 +65,11 @@ export class FriendsService {
   }
 
   /**
-   * 按邮箱精确查找站内用户：只用于添加好友。
+   * 按邮箱或玩家 ID 精确查找站内用户：只用于添加好友。
    * 返回我与对方当前的关系，前端据此决定按钮是「加好友」还是「等待确认」。
    */
-  async search(user: SessionUser, email: string): Promise<{
-    found: boolean;
-    userId: string | null;
-    nickname: string | null;
-    relation: Awaited<ReturnType<typeof relationOf>>;
-  }> {
-    const target = await findUserByEmail(email);
+  async search(user: SessionUser, lookup: FriendLookup): Promise<FriendSearchResult> {
+    const target = await findFriendTarget(lookup);
     if (!target) return { found: false, userId: null, nickname: null, relation: 'none' };
     const relation = await relationOf(user.userId, target.id);
     return { found: true, userId: target.id, nickname: target.nickname, relation };
@@ -82,11 +78,11 @@ export class FriendsService {
   /** 发送好友申请：对方同意后才成为好友。 */
   async createRequest(
     user: SessionUser,
-    email: string,
+    lookup: FriendLookup,
     message?: string,
   ): Promise<{ requestId: string; status: 'pending' }> {
-    const target = await findUserByEmail(email);
-    if (!target) throw new DomainError('USER_NOT_FOUND', '该邮箱未注册，请先让对方注册');
+    const target = await findFriendTarget(lookup);
+    if (!target) throw new DomainError('USER_NOT_FOUND', '没有找到对应的玩家');
 
     const isFriend = await this.isFriendRow(user.userId, target.id);
     const pendingRequester = await pendingRequesterBetween(user.userId, target.id);

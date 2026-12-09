@@ -1,24 +1,16 @@
 /**
- * 好友页：按邮箱找站内用户、发送好友申请、处理收到的申请、好友列表。
+ * 好友页：按玩家 ID 或邮箱搜索、发送和处理申请、管理好友列表。
  * 申请-同意制：对方同意后才成为好友。
  */
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDialog } from '@jev/ui';
+import { friendLookupQuery, parseFriendSearchInput, type FriendLookup, type FriendRelation, type FriendSearchResult } from '@jev/contracts';
 import type { Copy } from '@jev/i18n';
 import { api, translateApiError } from '../api/client.js';
 import { useLanguage } from '../state/language.js';
 import { useBack } from '../back.js';
-
-type FriendRelation = 'self' | 'friends' | 'pending_outgoing' | 'pending_incoming' | 'none';
-
-interface FriendSearchResult {
-  found: boolean;
-  userId: string | null;
-  nickname: string | null;
-  relation: FriendRelation;
-}
 
 interface FriendSummary {
   userId: string;
@@ -56,8 +48,8 @@ export function FriendsPage() {
   const dialog = useDialog();
   const queryClient = useQueryClient();
 
-  const [email, setEmail] = useState('');
-  const [searchEmail, setSearchEmail] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState('');
+  const [searchTarget, setSearchTarget] = useState<FriendLookup | null>(null);
   const [requestSent, setRequestSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -78,9 +70,12 @@ export function FriendsPage() {
   });
 
   const search = useQuery({
-    queryKey: ['friend-search', searchEmail],
-    queryFn: () => api<FriendSearchResult>(`/friends/search?email=${encodeURIComponent(searchEmail ?? '')}`),
-    enabled: searchEmail !== null,
+    queryKey: ['friend-search', searchTarget],
+    queryFn: () => {
+      if (!searchTarget) throw new Error('缺少好友搜索条件');
+      return api<FriendSearchResult>(`/friends/search?${friendLookupQuery(searchTarget)}`);
+    },
+    enabled: searchTarget !== null,
     retry: false,
   });
 
@@ -91,20 +86,20 @@ export function FriendsPage() {
 
   const submitSearch = (event: FormEvent) => {
     event.preventDefault();
-    const trimmed = email.trim();
-    if (trimmed.length === 0) return;
-    setRequestError(null);
+    if (sending || !searchInput.trim()) return;
+    const target = parseFriendSearchInput(searchInput);
+    setRequestError(target ? null : copy.friendsSearchInvalid);
     setActionError(null);
     setRequestSent(false);
-    setSearchEmail(trimmed);
+    setSearchTarget(target);
   };
 
   const addFriend = async () => {
-    if (sending || searchEmail === null) return;
+    if (sending || searchTarget === null) return;
     setSending(true);
     setRequestError(null);
     try {
-      await api<{ requestId: string; status: string }>('/friends/requests', { method: 'POST', body: { email: searchEmail } });
+      await api<{ requestId: string; status: string }>('/friends/requests', { method: 'POST', body: searchTarget });
       setRequestSent(true);
       await queryClient.invalidateQueries({ queryKey: ['friend-requests'] });
     } catch (err) {
@@ -167,20 +162,23 @@ export function FriendsPage() {
         <h1 className="brand brand-sm">{copy.friendsTitle}</h1>
       </header>
 
-      {/* 搜索区：按邮箱精确查找站内用户 */}
+      {/* 搜索区：玩家 ID 和邮箱共用一个输入框。 */}
       <section className="panel stack">
         <form className="social-search" onSubmit={submitSearch}>
           <input
             className="field"
-            type="email"
-            value={email}
+            type="text"
+            autoCapitalize="none"
+            maxLength={254}
+            value={searchInput}
+            aria-label={copy.friendsSearchPlaceholder}
             placeholder={copy.friendsSearchPlaceholder}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => setSearchInput(e.target.value)}
           />
-          <button className="btn btn-primary" type="submit">{copy.friendsSearch}</button>
+          <button className="btn btn-primary" type="submit" disabled={sending}>{copy.friendsSearch}</button>
         </form>
 
-        {searchEmail !== null && (
+        {searchTarget !== null && (
           <div className="stack-sm">
             {search.isPending && <p className="muted">{copy.loadingRound}</p>}
             {search.isError && (

@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { languageSchema } from './http.js';
+import { playerIdSchema } from './player-id.js';
 
 /** 好友申请的附言长度上限（≤200 字）。 */
 export const FRIEND_REQUEST_MESSAGE_MAX = 200;
@@ -52,13 +53,27 @@ export const friendListResponseSchema = z.object({
   friends: z.array(friendSummarySchema),
 });
 
-/**
- * 按邮箱精确查找站内用户（只用于添加好友）。
- * 刻意不做前缀模糊搜索，避免枚举站内邮箱。
- */
-export const friendSearchRequestSchema = z.object({
-  email: z.string().trim().min(3).max(254),
-});
+const emailLookup = { email: z.string().trim().min(3).max(254) };
+const playerIdLookup = { playerId: playerIdSchema };
+
+/** 仅按完整邮箱或玩家 ID 精确查找，只接受一种标识。 */
+export const friendSearchRequestSchema = z.union([
+  z.object(emailLookup).strict(),
+  z.object(playerIdLookup).strict(),
+]);
+export type FriendLookup = z.infer<typeof friendSearchRequestSchema>;
+
+/** 将各端共用的搜索框转换为接口参数。 */
+export function parseFriendSearchInput(value: string): FriendLookup | null {
+  const query = value.includes('@') ? { email: value } : { playerId: value };
+  const result = friendSearchRequestSchema.safeParse(query);
+  return result.success ? result.data : null;
+}
+
+/** 查询参数的值始终做 URL 编码。 */
+export function friendLookupQuery(lookup: FriendLookup): string {
+  return 'playerId' in lookup ? `playerId=${encodeURIComponent(lookup.playerId)}` : `email=${encodeURIComponent(lookup.email)}`;
+}
 
 export const friendSearchResponseSchema = z.object({
   found: z.boolean(),
@@ -66,12 +81,14 @@ export const friendSearchResponseSchema = z.object({
   nickname: z.string().nullable(),
   relation: friendRelationSchema,
 });
+export type FriendSearchResult = z.infer<typeof friendSearchResponseSchema>;
 
 /** 发送好友申请（申请-同意制：对方同意后才成为好友）。 */
-export const friendRequestCreateRequestSchema = z.object({
-  email: z.string().trim().min(3).max(254),
-  message: z.string().trim().max(FRIEND_REQUEST_MESSAGE_MAX).optional(),
-});
+const friendRequestMessage = z.string().trim().max(FRIEND_REQUEST_MESSAGE_MAX).optional();
+export const friendRequestCreateRequestSchema = z.union([
+  z.object({ ...emailLookup, message: friendRequestMessage }).strict(),
+  z.object({ ...playerIdLookup, message: friendRequestMessage }).strict(),
+]);
 
 export const friendRequestCreateResponseSchema = z.object({
   requestId: z.string().uuid(),

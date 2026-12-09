@@ -7,8 +7,8 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { friendRequests, friendships, notifications, profiles, user } from '@jev/database';
 import type { Tx } from '@jev/database';
-import { displayNickname, normalizeUserPair } from '@jev/domain';
-import type { FriendRelation, Language, NotificationType } from '@jev/contracts';
+import { normalizeUserPair } from '@jev/domain';
+import type { FriendLookup, FriendRelation, Language, NotificationType } from '@jev/contracts';
 import { app } from '../context.js';
 
 /** 批量查昵称（profiles 表）；查不到时回退到用户 id 前 8 位，不留空白行。 */
@@ -23,19 +23,18 @@ export async function nicknamesOf(userIds: string[]): Promise<Map<string, string
   return map;
 }
 
-/** 按邮箱精确查站内用户（只用于添加好友，不做前缀模糊搜索）。 */
-export async function findUserByEmail(email: string): Promise<{ id: string; nickname: string } | null> {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized) return null;
-  const rows = await app().db.db
-    .select({ id: user.id })
-    .from(user)
-    .where(sql`lower(${user.email}) = ${normalized}`)
-    .limit(1);
-  const found = rows[0];
-  if (!found) return null;
-  const nicknames = await nicknamesOf([found.id]);
-  return { id: found.id, nickname: displayNickname(nicknames.get(found.id), found.id) };
+/** 按完整邮箱或公开玩家 ID 精确查找有效档案。 */
+export async function findFriendTarget(lookup: FriendLookup): Promise<{ id: string; nickname: string } | null> {
+  const db = app().db.db;
+  if ('playerId' in lookup) {
+    const [profile] = await db.select({ id: profiles.userId, nickname: profiles.nickname }).from(profiles)
+      .where(and(eq(profiles.playerNumber, Number(lookup.playerId.slice(1))), eq(profiles.status, 'active'))).limit(1);
+    return profile ?? null;
+  }
+  const [profile] = await db.select({ id: profiles.userId, nickname: profiles.nickname }).from(user)
+    .innerJoin(profiles, eq(profiles.userId, user.id))
+    .where(and(sql`lower(${user.email}) = ${lookup.email.toLowerCase()}`, eq(profiles.status, 'active'))).limit(1);
+  return profile ?? null;
 }
 
 /** 我与对方是否已是好友（好友关系是双向两行，只看 user_id = 我 这一侧）。 */

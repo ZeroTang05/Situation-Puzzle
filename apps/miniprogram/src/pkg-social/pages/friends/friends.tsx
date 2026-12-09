@@ -1,6 +1,6 @@
 /**
  * 好友页（代码级对齐 apps/web/src/social/friends-page.tsx）：
- * 按邮箱精确搜索站内用户、发送好友申请、处理收到的申请（同意/拒绝）、撤回发出的申请、
+ * 按玩家 ID 或邮箱精确搜索、发送好友申请、处理收到的申请（同意/拒绝）、撤回发出的申请、
  * 好友列表（整行可点直达私聊；删除好友走深海弹窗二次确认）。
  * 申请-同意制：对方同意后才成为好友。
  * 小程序差异：form onSubmit 换成搜索按钮 + 键盘确认（Input onConfirm）；
@@ -11,7 +11,7 @@ import { useState, type ReactNode } from 'react'
 import Taro from '@tarojs/taro'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { FriendRelation } from '@jev/contracts'
+import { friendLookupQuery, parseFriendSearchInput, type FriendLookup, type FriendRelation, type FriendSearchResult } from '@jev/contracts'
 import type { Copy } from '@jev/i18n'
 import { api, translateApiError } from '../../../api/client'
 import { useLanguage } from '../../../state/language'
@@ -20,13 +20,6 @@ import { DialogHost, useDialog } from '../../../ui/dialog'
 import { goBack } from '../../../ui/back'
 import { LoginPrompt } from '../../../ui/login-prompt'
 import '../../social.css'
-
-interface FriendSearchResult {
-  found: boolean
-  userId: string | null
-  nickname: string | null
-  relation: FriendRelation
-}
 
 interface FriendSummary {
   userId: string
@@ -63,8 +56,8 @@ export default function Friends(): ReactNode {
   const dialog = useDialog()
   const queryClient = useQueryClient()
 
-  const [email, setEmail] = useState('')
-  const [searchEmail, setSearchEmail] = useState<string | null>(null)
+  const [searchInput, setSearchInput] = useState('')
+  const [searchTarget, setSearchTarget] = useState<FriendLookup | null>(null)
   const [requestSent, setRequestSent] = useState(false)
   const [sending, setSending] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -89,9 +82,12 @@ export default function Friends(): ReactNode {
   })
 
   const search = useQuery({
-    queryKey: ['friend-search', searchEmail],
-    queryFn: () => api<FriendSearchResult>(`/friends/search?email=${encodeURIComponent(searchEmail ?? '')}`),
-    enabled: loggedIn && searchEmail !== null,
+    queryKey: ['friend-search', searchTarget],
+    queryFn: () => {
+      if (!searchTarget) throw new Error('缺少好友搜索条件')
+      return api<FriendSearchResult>(`/friends/search?${friendLookupQuery(searchTarget)}`)
+    },
+    enabled: loggedIn && searchTarget !== null,
     retry: false,
   })
 
@@ -100,22 +96,22 @@ export default function Friends(): ReactNode {
   const found = search.data?.found === true ? search.data : null
   const foundRelation = found ? relationLabel(found.relation, copy) : null
 
-  /** 搜索：按邮箱精确查找（搜索按钮与键盘确认键共用） */
+  /** 搜索按钮与键盘确认键共用。 */
   const submitSearch = () => {
-    const trimmed = email.trim()
-    if (trimmed.length === 0) return
-    setRequestError(null)
+    if (sending || !searchInput.trim()) return
+    const target = parseFriendSearchInput(searchInput)
+    setRequestError(target ? null : copy.friendsSearchInvalid)
     setActionError(null)
     setRequestSent(false)
-    setSearchEmail(trimmed)
+    setSearchTarget(target)
   }
 
   const addFriend = async () => {
-    if (sending || searchEmail === null) return
+    if (sending || searchTarget === null) return
     setSending(true)
     setRequestError(null)
     try {
-      await api<{ requestId: string; status: string }>('/friends/requests', { method: 'POST', body: { email: searchEmail } })
+      await api<{ requestId: string; status: string }>('/friends/requests', { method: 'POST', body: searchTarget })
       setRequestSent(true)
       await queryClient.invalidateQueries({ queryKey: ['friend-requests'] })
     } catch (err) {
@@ -203,7 +199,7 @@ export default function Friends(): ReactNode {
     <View className="page">
       {topbar}
 
-      {/* 搜索区：按邮箱精确查找站内用户 */}
+      {/* 搜索区：玩家 ID 和邮箱共用一个输入框。 */}
       <View className="panel stack">
         <View className="social-search">
           <Input
@@ -212,15 +208,15 @@ export default function Friends(): ReactNode {
             confirmType="search"
             // 邮箱最长 254（契约 friendsSearchRequestSchema）；weapp Input 默认 maxlength=140
             maxlength={254}
-            value={email}
+            value={searchInput}
             placeholder={copy.friendsSearchPlaceholder}
-            onInput={(e) => setEmail(e.detail.value)}
+            onInput={(e) => setSearchInput(e.detail.value)}
             onConfirm={submitSearch}
           />
-          <Button className="btn btn-primary" onClick={submitSearch}>{copy.friendsSearch}</Button>
+          <Button className="btn btn-primary" disabled={sending} onClick={submitSearch}>{copy.friendsSearch}</Button>
         </View>
 
-        {searchEmail !== null && (
+        {searchTarget !== null && (
           <View className="stack-sm">
             {search.isPending && <Text className="muted">{copy.loadingRound}</Text>}
             {search.isError && (

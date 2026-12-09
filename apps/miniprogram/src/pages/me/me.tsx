@@ -138,6 +138,7 @@ export default function Me(): ReactNode {
   const betaOpen = me.data?.betaOpen ?? false
   const remaining = freeRooms ? freeRooms.total - freeRooms.consumed - freeRooms.reserved : null
   const invite = me.data?.invite ?? null
+  const playerId = me.data?.playerId
   // 账号卡显示邮箱或平台名称，具体的平台标识放在设置页。
   const identity = me.data?.identity
   const provider = identity?.platformAccounts[0]?.provider
@@ -166,6 +167,16 @@ export default function Me(): ReactNode {
             {me.data ? <Text className="me-name">{me.data.nickname}</Text> : <Text className="me-skeleton-bar me-name-skeleton"> </Text>}
             {accountLabel && <Text className="me-email muted">{accountLabel}</Text>}
             {me.isPending && <Text className="me-email muted"><Text className="me-skeleton-bar me-email-skeleton"> </Text></Text>}
+            {playerId && (
+              <View className="me-player-id">
+                <Text className="muted">{copy.playerId}</Text>
+                <Text className="me-player-id-code" userSelect>{playerId}</Text>
+                <Button className="btn btn-sm" onClick={() => {
+                  void Taro.setClipboardData({ data: playerId }).catch(() =>
+                    Taro.showToast({ title: copy.playerIdCopyFailed, icon: 'none' }))
+                }}>{copy.copyPlayerId}</Button>
+              </View>
+            )}
           </View>
         </View>
 

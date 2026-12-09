@@ -143,7 +143,9 @@ a { text-decoration: none; }
 .field-help { font-size: 12px; line-height: 1.5; }
 /* 关键数字：额度 / 赞助，两块并排（窄屏自动换列） */
 .me-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.me-stat { display: flex; flex-direction: column; gap: 3px; max-width: 260px; padding: 12px 14px; border: 1px solid rgba(115, 191, 220, .14); border-radius: var(--radius-sm); background: rgba(115, 191, 220, .05); }
+.me-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 12px 14px; border: 1px solid rgba(115, 191, 220, .14); border-radius: var(--radius-sm); background: rgba(115, 191, 220, .05); }
+.me-player-id { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 6px; font-size: 13px; }
+.me-player-id code { color: var(--ink); user-select: all; }
 .me-stat-label { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
 .me-stat-value { font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .me-stat-value .me-stat-sub { font-size: 13px; font-weight: 600; color: var(--muted); }

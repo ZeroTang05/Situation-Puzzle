@@ -1272,6 +1272,9 @@ page {
 
 .me-edit-actions .btn { flex: 1 1 auto; }
 
+.me-player-id { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 6px; font-size: 13px; }
+.me-player-id-code { color: var(--ink); font-family: monospace; }
+
 /* 关键数字：额度 / 赞助，两块并排 */
 .me-stats {
   display: flex;
@@ -1285,7 +1288,6 @@ page {
   flex-direction: column;
   gap: 3px;
   flex: 1 1 130px;
-  max-width: 260px;
   padding: 12px 14px;
   border: 1px solid rgba(115, 191, 220, 0.14);
   border-radius: var(--radius-sm);

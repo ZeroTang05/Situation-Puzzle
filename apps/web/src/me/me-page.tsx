@@ -61,6 +61,7 @@ export function MePage({ session }: { session: Session | null }) {
   const navigate = useNavigate();
   const back = useBack('/');
   const [historyPage, setHistoryPage] = useState(1);
+  const [playerIdCopy, setPlayerIdCopy] = useState<'copied' | 'failed' | null>(null);
 
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<MeResponse>('/me'), enabled: session !== null, retry: false });
   const history = useQuery({ queryKey: ['me-history', session?.user.id, historyPage], queryFn: () => api<HistoryResponse>(`/me/history?page=${historyPage}&limit=5`), enabled: session !== null, retry: false });
@@ -85,6 +86,7 @@ export function MePage({ session }: { session: Session | null }) {
   const remaining = freeRooms ? freeRooms.total - freeRooms.consumed - freeRooms.reserved : null;
   // 账号卡显示邮箱或平台名称，具体的平台标识放在设置页。
   const displayName = me.data?.nickname ?? null;
+  const playerId = me.data?.playerId;
   const identity = me.data?.identity;
   const provider = identity?.platformAccounts[0]?.provider;
   const accountLabel = identity?.email
@@ -108,6 +110,21 @@ export function MePage({ session }: { session: Session | null }) {
             <h2 className="me-name">{displayName ?? <span className="me-skeleton-bar me-name-skeleton" aria-hidden />}</h2>
             {accountLabel && <p className="me-email muted" title={accountLabel}>{accountLabel}</p>}
             {me.isPending && <p className="me-email muted"><span className="me-skeleton-bar me-email-skeleton" aria-hidden /></p>}
+            {playerId && (
+              <div className="me-player-id">
+                <span className="muted">{copy.playerId}</span>
+                <code>{playerId}</code>
+                <button className="btn btn-sm" type="button" onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(playerId);
+                    setPlayerIdCopy('copied');
+                  } catch {
+                    setPlayerIdCopy('failed');
+                  }
+                }}>{playerIdCopy === 'copied' ? copy.playerIdCopied : copy.copyPlayerId}</button>
+              </div>
+            )}
+            {playerIdCopy === 'failed' && <p className="error-text" role="alert">{copy.playerIdCopyFailed}</p>}
           </div>
         </div>
 
