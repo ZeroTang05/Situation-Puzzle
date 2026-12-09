@@ -1,6 +1,6 @@
 /**
  * 配乐与音效。
- * 配乐：Mixkit「Brainiac」（Alejandro Magaña，Mixkit Free License）。开场用低通滤波版本
+ * 配乐：Mixkit「A Game」（Michael Ramir C，Mixkit Free License）。开场用低通滤波版本
  * 营造「水下」闷响，品牌亮相那一刻切到原声，像从海底浮出水面；结尾淡出。
  * 音效：各场景导出的提示点（场景内帧号）在这里换算到总时间线。
  */
@@ -26,7 +26,7 @@ const SCENE_CUES: Record<SceneId, Cue[]> = {
   ending: ENDING_CUES,
 };
 
-const MUSIC_VOLUME = 0.5;
+const MUSIC_VOLUME = 0.62;
 /** 水下 → 出水的切换点：品牌场景开始时 */
 const SURFACE_AT = SCENE_STARTS.logo;
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
@@ -37,7 +37,7 @@ export function Soundtrack() {
     <>
       <Audio
         src={staticFile('audio/music-muffled.mp3')}
-        volume={(f) => 0.55 * interpolate(f, [0, 24], [0, 1], clamp) * interpolate(f, [SURFACE_AT - 6, SURFACE_AT + 8], [1, 0], clamp)}
+        volume={(f) => 0.62 * interpolate(f, [0, 24], [0, 1], clamp) * interpolate(f, [SURFACE_AT - 6, SURFACE_AT + 8], [1, 0], clamp)}
       />
       <Audio
         src={staticFile('audio/music.mp3')}

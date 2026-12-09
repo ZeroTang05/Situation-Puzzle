@@ -1,7 +1,7 @@
 /**
  * 准备宣传片音频：下载 Mixkit 配乐与音效（Mixkit Free License，可免费商用、不要求署名；
  * 许可不允许把素材单独再分发，所以音频不入库，渲染前运行本脚本生成到 public/audio）。
- *   music.mp3          原曲 Brainiac（Alejandro Magaña）
+ *   music.mp3          原曲 A Game（Michael Ramir C）
  *   music-muffled.mp3  低通滤波版，开场「水下」效果
  *   其余音效           峰值统一到 -1 dB，场景提示点里的 volume 只负责相对音量
  * 依赖系统 ffmpeg / ffprobe。用法：pnpm --dir apps/promo audio
@@ -18,7 +18,7 @@ const sfx = (id: number) => `https://assets.mixkit.co/active_storage/sfx/${id}/$
 
 /** 文件名 → 下载地址（编号与标题已按 Mixkit 页面核对） */
 const SOURCES: Record<string, string> = {
-  'music.mp3': 'https://assets.mixkit.co/music/167/167.mp3', // Brainiac
+  'music.mp3': 'https://assets.mixkit.co/music/777/777.mp3', // A Game
   'bubbles.mp3': sfx(1321), // Deep water bubbles
   'impact.mp3': sfx(2903), // Movie whoosh impact presentation
   'whoosh.mp3': sfx(1492), // Cinematic whoosh fast transition
