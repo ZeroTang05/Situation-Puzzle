@@ -11,7 +11,7 @@ import { HintCapsule, useHintPlayer } from '../game/hint-capsule.js';
 import { TurnCard, type PreviewTurn } from '../game/turn-card.js';
 import { GameHeader } from '../game/game-header.js';
 import { ChatInput } from '../game/chat-input.js';
-import { LargeModelToggle } from '../game/large-model-toggle.js';
+import { AiJudgeControls } from '../game/ai-judge-controls.js';
 import { StoryCard } from '../game/story-card.js';
 import { creationCopy } from './copy.js';
 
@@ -167,9 +167,7 @@ export function CreationPreviewPage({ session: account }: { session: Session | n
 
         {!solved && !local.revealedAnswer && (
           <footer className="composer solo-composer">
-            <div className={`appear-slot${mode === 'solve' ? ' open' : ''}`} inert={mode !== 'solve'}>
-              <LargeModelToggle checked={useLargeModel} disabled={busy} onChange={setUseLargeModel} />
-            </div>
+            <AiJudgeControls mode={mode} useLargeModel={useLargeModel} disabled={busy} onChange={setUseLargeModel} />
             <div className="composer-row">
               <ChatInput
                 aria-label={mode === 'ask' ? text.ask : text.solve}

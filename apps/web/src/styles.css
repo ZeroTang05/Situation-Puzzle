@@ -755,6 +755,9 @@ html.taptap-h5 .hero-heading .help-btn { -webkit-tap-highlight-color: transparen
   max-width: 88%;
 }
 
+/* 模型标识与开关同排，窄屏允许换行。 */
+.ai-judge-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 28px; }
+
 /* 大模型开关：自绘拨杆，尺寸与配色跟站内控件一致 */
 .large-model-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
 .large-model-toggle:hover { color: var(--ink); }
@@ -864,6 +867,9 @@ html.taptap-h5 .hero-heading .help-btn { -webkit-tap-highlight-color: transparen
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.ai-verdict-label { color: var(--ink); font-size: 12px; font-weight: 600; }
+.mode-tab-ai { margin-inline-start: 4px; color: var(--accent); font-size: 10px; font-weight: 700; }
 
 /* 提示悬浮胶囊：固定定位浮在底部操作区上方，不占布局；10 秒自动收起由 useHintPlayer 计时。 */
 /* 对话区：提示悬浮胶囊的定位锚点（区顶 = 题面下方），胶囊只遮对话流 */

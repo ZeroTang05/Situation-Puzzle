@@ -18,7 +18,7 @@ import { canRateSoloPuzzle } from './rating-visibility.js';
 import { selectUnplayedPuzzle } from './unplayed-puzzle.js';
 import { GameHeader } from '../game/game-header.js';
 import { ChatInput } from '../game/chat-input.js';
-import { LargeModelToggle } from '../game/large-model-toggle.js';
+import { AiJudgeControls } from '../game/ai-judge-controls.js';
 import { TurnCard } from '../game/turn-card.js';
 import { StoryCard } from '../game/story-card.js';
 import { Toast } from '../toast.js';
@@ -410,9 +410,7 @@ export function SoloPage({ session: authSession }: { session: Session | null }) 
             操作行跟在输入区下方（布局对齐多人模式的「输入行在上、操作行在下」），终局后保留禁用态 */}
         <div className={`appear-slot${!solved && !session.revealedAnswer ? ' open' : ''}`} inert={solved || Boolean(session.revealedAnswer)}>
           <footer className="composer solo-composer">
-            <div className={`appear-slot${inputMode === 'solve' ? ' open' : ''}`} inert={inputMode !== 'solve'}>
-              <LargeModelToggle checked={useLargeModel} disabled={changingPuzzle || sending} onChange={setUseLargeModel} />
-            </div>
+            <AiJudgeControls mode={inputMode} useLargeModel={useLargeModel} disabled={changingPuzzle || sending} onChange={setUseLargeModel} />
             <div className="composer-row">
               <ChatInput
                 aria-label={inputMode === 'ask' ? copy.ask : copy.solve}

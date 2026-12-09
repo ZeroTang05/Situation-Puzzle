@@ -17,7 +17,7 @@ import type { InputMode } from './room-local.js';
 import { HintCapsule, useHintPlayer } from '../game/hint-capsule.js';
 import { GameHeader } from '../game/game-header.js';
 import { ChatInput } from '../game/chat-input.js';
-import { LargeModelToggle } from '../game/large-model-toggle.js';
+import { AiJudgeControls } from '../game/ai-judge-controls.js';
 import { canShareTapInvite, shareTapInvite } from './taptap-invite.js';
 import { isTapH5 } from '../app-runtime.js';
 import { inviteUrl, confidenceLabel } from '../game/game-display.js';
@@ -211,7 +211,7 @@ export function RoomPage({ session }: { session: Session | null }) {
 
   const send = async () => {
     if (!state?.round || !text.trim() || busy || pendingCurrent || status !== 'ready') return;
-    await run(inputMode, { text: text.trim(), ...(inputMode === 'solve' ? { useLargeModel } : {}) }, state.round.roundId);
+    await run(inputMode, { text: text.trim(), ...(inputMode === 'solve' && !userHostMode ? { useLargeModel } : {}) }, state.round.roundId);
   };
 
   // 每次读取最新令牌，重置邀请后立即使用新链接。
@@ -368,7 +368,10 @@ export function RoomPage({ session }: { session: Session | null }) {
                     {turn.status === 'succeeded' && turn.result && (
                       <p className="turn-result">
                         <span className={`verdict-badge verdict-${turn.result}`}>{displayVerdict(turn.result, language)}</span>
-                        {turn.source === 'host' && <span className="verdict-badge verdict-uncertain">{copy.hostAnsweredByHost}</span>}
+                        {/* 人工判定事件携带 host；AI 判定沿用既有的无来源事件。 */}
+                        {turn.source === 'host'
+                          ? <span className="verdict-badge verdict-uncertain">{copy.hostAnsweredByHost}</span>
+                          : <small className="ai-verdict-label">{copy.aiGeneratedContent}</small>}
                         <small className="confidence">{confidenceLabel(turn.confidence, language)}</small>
                       </p>
                     )}
@@ -420,14 +423,10 @@ export function RoomPage({ session }: { session: Session | null }) {
           {/* ---------- 操作行 ---------- */}
           {round.status === 'active' && (
             <footer className="composer">
-              {!hostView && (
-                <div className={`appear-slot${inputMode === 'solve' ? ' open' : ''}`} inert={inputMode !== 'solve'}>
-                  <LargeModelToggle checked={useLargeModel} disabled={busy || pendingCurrent || status !== 'ready'} onChange={setUseLargeModel} />
-                </div>
-              )}
               <div className="mode-tabs" role="tablist">
-                <button className={`mode-tab ${inputMode === 'ask' ? 'active' : ''}`} role="tab" aria-selected={inputMode === 'ask'} onClick={() => setInputMode('ask')}>
+                <button className={`mode-tab ${inputMode === 'ask' ? 'active' : ''}`} role="tab" aria-selected={inputMode === 'ask'} aria-description={!userHostMode ? copy.aiJudgeMode : undefined} onClick={() => setInputMode('ask')}>
                   {copy.askTab}
+                  {!userHostMode && <small className="mode-tab-ai" aria-hidden>AI</small>}
                 </button>
                 <button className={`mode-tab ${inputMode === 'solve' ? 'active' : ''}`} role="tab" aria-selected={inputMode === 'solve'} onClick={() => setInputMode('solve')}>
                   {hostView ? copy.hostViewAnswer : copy.solve}
@@ -436,6 +435,9 @@ export function RoomPage({ session }: { session: Session | null }) {
                   {copy.discuss}
                 </button>
               </div>
+              {!userHostMode && inputMode === 'solve' && (
+                <AiJudgeControls mode="solve" useLargeModel={useLargeModel} disabled={busy || pendingCurrent || status !== 'ready'} onChange={setUseLargeModel} />
+              )}
               <div className="composer-row">
                 {/* 用户主持人：提问页由主持形态接管；查看汤底页直接展示汤底，输入区留空；讨论页照常发言 */}
                 {hostView && inputMode === 'ask' ? (

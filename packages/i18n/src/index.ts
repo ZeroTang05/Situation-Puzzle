@@ -185,6 +185,9 @@ export const copy = {
     discuss: '和大家讨论',
     solve: '还原真相',
     largeModel: '判题不准？试试大模型判题',
+    aiJudgeMode: 'AI 判题',
+    aiLargeJudgeMode: 'AI 大模型判题',
+    aiLargeModelSwitch: '使用大模型',
     askPlaceholder: '问问 Jev…',
     /** 输入框预提示：随机抽一条常见问题，给不会玩的用户一个起点 */
     askPlaceholderExamples: ['这是一个真实发生过的故事吗？', '故事里有人受伤了吗？', '有超自然因素吗？', '事情发生在夜里吗？', '凶手是故事里的人吗？', '有人故意隐瞒了真相吗？'],
@@ -316,6 +319,7 @@ export const copy = {
     hostAnswerTitle: '待回答的问题（{n}）',
     hostAnswerEmpty: '暂时没有待回答的问题，你可以先和大家讨论。',
     hostAnsweredByHost: '主持人回答',
+    aiGeneratedContent: 'AI 生成内容',
     hostAnswerHint: '你是本题主持人，直接回答成员的问题。',
     /** 用户主持人的「还原真相」页签改名为「查看汤底」 */
     hostViewAnswer: '查看汤底',
@@ -703,6 +707,9 @@ export const copy = {
     discuss: 'Discuss',
     solve: 'Solve',
     largeModel: 'Judging feels off? Try the large model',
+    aiJudgeMode: 'AI judging',
+    aiLargeJudgeMode: 'Large model AI judging',
+    aiLargeModelSwitch: 'Use large model',
     askPlaceholder: 'Ask Jev…',
     /** 输入框预提示：随机抽一条常见问题，给不会玩的用户一个起点 */
     askPlaceholderExamples: ['Did this really happen?', 'Was someone hurt in the story?', 'Are there supernatural elements?', 'Did it happen at night?', 'Is the culprit someone from the story?', 'Is someone deliberately hiding the truth?'],
@@ -833,6 +840,7 @@ export const copy = {
     hostAnswerTitle: 'Questions to answer ({n})',
     hostAnswerEmpty: 'No questions are waiting — discuss with the players for now.',
     hostAnsweredByHost: 'Moderator',
+    aiGeneratedContent: 'AI-generated content',
     hostAnswerHint: 'You moderate this round — answer the members directly.',
     /** The moderator's "solve" tab reads "view answer" instead */
     hostViewAnswer: 'View answer',
