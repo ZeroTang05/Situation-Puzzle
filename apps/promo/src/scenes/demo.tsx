@@ -2,6 +2,7 @@
  * ④ 对局演示（20–37s）：手机里真实还原一局单人推理——
  * 提问得到是/否、Jev 坦白「无法确定」、解锁提示、提交还原并破解成功。
  */
+import type { ReactElement } from 'react';
 import { AbsoluteFill, interpolate, random, useCurrentFrame } from 'remotion';
 import { pop, progress, RGB } from '../anim';
 import { Caption } from '../components/caption';
@@ -9,30 +10,23 @@ import { Composer, HintCapsule, Phone, PhoneTopbar, StoryCard, Turn } from '../c
 import { SeaBackground } from '../components/sea-background';
 import { SANS } from '../fonts';
 import type { Cue } from '../cues';
-import { DEMO_CAPTIONS, DEMO_HINT, DEMO_QUESTIONS, DEMO_SOLVE, DEMO_SOLVED, PHONE, PUZZLE_STORY, PUZZLE_TITLE } from '../copy';
+import { usePromoCopy } from '../locale';
 
-const CPF = 0.6; // 打字速度：每帧字符数
-const SOLVE_CPF = 1;
 const JUDGE_FRAMES = 18; // 「判定中」停留时长
 
-/** 每条提问的打字起点 */
-const ASK_STARTS = [28, 84, 176];
+/** 两种语言共用原片的发送和音效时刻，英文打字按各句长度调整速度。 */
+const ASKS = [
+  { typeStart: 28, send: 49 },
+  { typeStart: 84, send: 103 },
+  { typeStart: 176, send: 194 },
+].map((ask) => ({ ...ask, judged: ask.send + JUDGE_FRAMES }));
 const CAPTION_STARTS = [0, 166, 256, 346];
 const HINT_IN = 262;
 const HINT_OUT = 340;
 const SOLVE_TAB = 350;
 const SOLVE_TYPE = 356;
 
-const sendAt = (start: number, text: string, cpf: number) => start + Math.ceil([...text].length / cpf) + 4;
-
-const ASKS = DEMO_QUESTIONS.map((q, i) => {
-  const typeStart = ASK_STARTS[i] ?? 0;
-  const send = sendAt(typeStart, q.text, CPF);
-  return { ...q, typeStart, send, judged: send + JUDGE_FRAMES };
-});
-
-const SOLVE_TEXT = DEMO_SOLVE.visible + DEMO_SOLVE.hidden;
-const SOLVE_SEND = sendAt(SOLVE_TYPE, SOLVE_TEXT, SOLVE_CPF);
+const SOLVE_SEND = 387;
 const SOLVE_JUDGED = SOLVE_SEND + 26;
 
 export const DEMO_CUES: Cue[] = [
@@ -50,6 +44,7 @@ export const DEMO_CUES: Cue[] = [
 
 /** 还原文本：可见部分照常显示，后半句模糊打码 */
 function SolveText({ count }: { count: number }) {
+  const { DEMO_SOLVE } = usePromoCopy();
   const visibleLen = [...DEMO_SOLVE.visible].length;
   const hidden = [...DEMO_SOLVE.hidden].slice(0, Math.max(0, count - visibleLen)).join('');
   return (
@@ -68,17 +63,23 @@ const CONFETTI = Array.from({ length: 46 }, (_, i) => ({
   spin: random(`cr-${i}`) * 720,
 }));
 
-export function DemoScene() {
-  const frame = useCurrentFrame();
+export function DemoScene({ cover }: { cover?: ReactElement }) {
+  const { DEMO_CAPTIONS, DEMO_HINT, DEMO_QUESTIONS, DEMO_SOLVE, DEMO_SOLVED, PHONE, PUZZLE_STORY, PUZZLE_TITLE, RULES, language } = usePromoCopy();
+  const currentFrame = useCurrentFrame();
+  // 封面定格在第一条提示展开后，与片中对局共用同一套界面。
+  const frame = cover ? HINT_IN + 38 : currentFrame;
   const phoneIn = progress(frame, 0, 26);
+  const questions = DEMO_QUESTIONS.map((question, i) => ({ ...question, ...ASKS[i]! }));
 
   // 输入框当前内容：按时间线判断谁在打字
   let composerText = '';
   let composerSolve = false;
-  for (const a of ASKS) {
-    if (frame >= a.typeStart && frame < a.send) composerText = [...a.text].slice(0, Math.floor((frame - a.typeStart) * CPF)).join('');
+  for (const a of questions) {
+    const speed = language === 'en' ? a.text.length / (a.send - a.typeStart - 4) : 0.6;
+    if (frame >= a.typeStart && frame < a.send) composerText = [...a.text].slice(0, Math.floor((frame - a.typeStart) * speed)).join('');
   }
-  const solveCount = Math.floor((frame - SOLVE_TYPE) * SOLVE_CPF);
+  const solveLength = [...DEMO_SOLVE.visible, ...DEMO_SOLVE.hidden].length;
+  const solveCount = Math.floor((frame - SOLVE_TYPE) * solveLength / (SOLVE_SEND - SOLVE_TYPE - 4));
   if (frame >= SOLVE_TYPE && frame < SOLVE_SEND) composerSolve = true;
 
   const hint = progress(frame, HINT_IN, 12) * (1 - progress(frame, HINT_OUT, 10));
@@ -89,21 +90,23 @@ export function DemoScene() {
 
   return (
     <AbsoluteFill style={{ fontFamily: SANS }}>
-      <SeaBackground glow={1} />
+      <SeaBackground image={cover ? 0.8 : 0} glow={1} />
 
-      <div style={{ position: 'absolute', left: 104, top: 250, width: 520 }}>
-        {DEMO_CAPTIONS.map((c, i) => {
-          const start = CAPTION_STARTS[i] ?? 0;
-          const end = CAPTION_STARTS[i + 1];
-          return <Caption key={c.title} title={c.title} sub={c.sub} start={start + 6} {...(end === undefined ? {} : { end: end + 6 })} />;
-        })}
-      </div>
+      {cover ?? (
+        <div style={{ position: 'absolute', left: 104, top: 250, width: 520 }}>
+          {DEMO_CAPTIONS.map((c, i) => {
+            const start = CAPTION_STARTS[i] ?? 0;
+            const end = CAPTION_STARTS[i + 1];
+            return <Caption key={c.title} title={c.title} sub={c.sub} start={start + 6} {...(end === undefined ? {} : { end: end + 6 })} />;
+          })}
+        </div>
+      )}
 
       <Phone scale={1.25} style={{ left: 712, top: 16, opacity: phoneIn, transform: `translateY(${(1 - phoneIn) * 80}px) rotate(${(1 - phoneIn) * 4}deg)` }}>
         <PhoneTopbar title={PUZZLE_TITLE} left={PHONE.back} right={PHONE.players} />
-        <StoryCard label={`汤面 · ${PUZZLE_TITLE}`} text={PUZZLE_STORY} />
+        <StoryCard label={`${RULES.surfaceLabel} · ${PUZZLE_TITLE}`} text={PUZZLE_STORY} />
         <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', overflow: 'hidden', padding: '8px 0 4px' }}>
-          {ASKS.map((a) => (
+          {questions.map((a) => (
             <Turn
               key={a.text}
               kind="ask"
@@ -117,7 +120,7 @@ export function DemoScene() {
           ))}
           <Turn
             kind="solve"
-            text={<SolveText count={99} />}
+            text={<SolveText count={solveLength} />}
             appear={progress(frame, SOLVE_SEND, 12)}
             verdictIn={pop(frame, SOLVE_JUDGED)}
             verdict="solved"

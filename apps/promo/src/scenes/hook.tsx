@@ -6,7 +6,7 @@ import { progress, RGB } from '../anim';
 import { SeaBackground } from '../components/sea-background';
 import { SANS, SERIF } from '../fonts';
 import type { Cue } from '../cues';
-import { HOOK_LINES, HOOK_QUESTION } from '../copy';
+import { usePromoCopy } from '../locale';
 
 const LINE_STARTS = [12, 62, 112, 162];
 const QUESTION_AT = 205;
@@ -17,6 +17,7 @@ export const HOOK_CUES: Cue[] = [
 ];
 
 export function HookScene() {
+  const { HOOK_LINES, HOOK_QUESTION, language } = usePromoCopy();
   const frame = useCurrentFrame();
   const linesOut = progress(frame, QUESTION_AT - 8, 18);
   const q = progress(frame, QUESTION_AT, 24);
@@ -43,7 +44,7 @@ export function HookScene() {
                   fontFamily: SERIF,
                   fontWeight: isLast ? 700 : 500,
                   fontSize: isLast ? 44 : 36,
-                  letterSpacing: 3,
+                  letterSpacing: language === 'en' ? 0 : 3,
                   color: isLast ? 'var(--gold)' : 'var(--ink)',
                   opacity: p * (1 - dim),
                   filter: `blur(${(1 - p) * 8}px)`,
@@ -70,7 +71,7 @@ export function HookScene() {
             textShadow: `0 0 60px rgba(${RGB.gold}, 0.6), 0 0 140px rgba(${RGB.gold}, 0.25)`,
           }}
         >
-          ？
+          {language === 'en' ? '?' : '？'}
         </div>
         <p
           style={{
@@ -78,7 +79,7 @@ export function HookScene() {
             fontFamily: SANS,
             fontWeight: 700,
             fontSize: 38,
-            letterSpacing: 4,
+            letterSpacing: language === 'en' ? 1 : 4,
             color: 'var(--ink)',
             opacity: qText,
             transform: `translateY(${(1 - qText) * 16}px)`,

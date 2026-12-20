@@ -7,7 +7,7 @@ import { Logo } from '../components/logo';
 import { SeaBackground } from '../components/sea-background';
 import { SANS } from '../fonts';
 import type { Cue } from '../cues';
-import { BRAND, LOGO_TAGLINE } from '../copy';
+import { usePromoCopy } from '../locale';
 
 const DOT_LAND = 44;
 const TITLE_AT = 60;
@@ -18,13 +18,17 @@ export const LOGO_CUES: Cue[] = [
 ];
 
 export function LogoScene() {
+  const { BRAND, LOGO_TAGLINE, language } = usePromoCopy();
+  const english = language === 'en';
   const frame = useCurrentFrame();
   const bowl = pop(frame, 2);
   const stroke = progress(frame, 12, 26);
   const dot = progress(frame, 34, 10);
   const lift = progress(frame, 56, 22);
   const tagline = progress(frame, 88, 18);
-  const chars = [...BRAND];
+  // 英文按单词入场，保留完整字距和词间空隙。
+  const parts = english ? BRAND.split(' ') : [...BRAND];
+  const accentFrom = parts.length - (english ? 1 : 3);
 
   return (
     <AbsoluteFill>
@@ -60,9 +64,9 @@ export function LogoScene() {
       </AbsoluteFill>
 
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 210, fontFamily: SANS }}>
-        <h1 style={{ margin: 0, display: 'flex', fontSize: 92, fontWeight: 900, letterSpacing: 8, color: 'var(--ink)' }}>
-          {chars.map((ch, i) => {
-            const p = pop(frame, TITLE_AT + i * 4);
+        <h1 style={{ margin: 0, display: 'flex', gap: english ? 20 : 0, fontSize: english ? 84 : 92, fontWeight: 900, letterSpacing: english ? -2 : 8, color: 'var(--ink)' }}>
+          {parts.map((ch, i) => {
+            const p = pop(frame, TITLE_AT + i * (english ? 9 : 4));
             return (
               <span
                 key={i}
@@ -70,8 +74,8 @@ export function LogoScene() {
                   display: 'inline-block',
                   opacity: Math.min(1, p),
                   transform: `translateY(${(1 - p) * 40}px)`,
-                  color: i >= chars.length - 3 ? 'var(--accent)' : 'var(--ink)',
-                  textShadow: i >= chars.length - 3 ? `0 0 30px rgba(${RGB.accent}, 0.4)` : 'none',
+                  color: i >= accentFrom ? 'var(--accent)' : 'var(--ink)',
+                  textShadow: i >= accentFrom ? `0 0 30px rgba(${RGB.accent}, 0.4)` : 'none',
                 }}
               >
                 {ch}
@@ -84,7 +88,7 @@ export function LogoScene() {
             margin: '14px 0 0',
             fontSize: 30,
             fontWeight: 500,
-            letterSpacing: 2,
+            letterSpacing: english ? 0 : 2,
             color: 'var(--muted)',
             opacity: tagline,
             transform: `translateY(${interpolate(tagline, [0, 1], [14, 0])}px)`,

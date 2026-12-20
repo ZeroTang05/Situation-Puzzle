@@ -2,12 +2,14 @@
  * 宣传片主时间线：7 个场景用 TransitionSeries 串起来，场景之间交叉淡化。
  * 时长与转场长度定义在 timeline.ts。
  */
+import type { Language } from '@jev/i18n';
 import '@jev/ui/styles.css';
 import { linearTiming, TransitionSeries } from '@remotion/transitions';
 import { fade } from '@remotion/transitions/fade';
 import type { ComponentType } from 'react';
 import { AbsoluteFill } from 'remotion';
 import { useFontsReady } from './fonts';
+import { PromoLanguage } from './locale';
 import { DemoScene } from './scenes/demo';
 import { EndingScene } from './scenes/ending';
 import { FeaturesScene } from './scenes/features';
@@ -28,22 +30,24 @@ const COMPONENTS: Record<SceneId, ComponentType> = {
   ending: EndingScene,
 };
 
-export function Promo() {
-  useFontsReady();
+export function Promo({ language }: { language: Language }) {
+  useFontsReady(language);
   return (
-    <AbsoluteFill style={{ background: '#010b18' }}>
-      <TransitionSeries>
-        {SCENE_ORDER.flatMap((id, i) => {
-          const Component = COMPONENTS[id];
-          return [
-            ...(i === 0 ? [] : [<TransitionSeries.Transition key={`${id}-t`} presentation={fade()} timing={linearTiming({ durationInFrames: TRANSITION })} />]),
-            <TransitionSeries.Sequence key={id} durationInFrames={SCENE_DURATIONS[id]}>
-              <Component />
-            </TransitionSeries.Sequence>,
-          ];
-        })}
-      </TransitionSeries>
-      <Soundtrack />
-    </AbsoluteFill>
+    <PromoLanguage.Provider value={language}>
+      <AbsoluteFill style={{ background: '#010b18' }}>
+        <TransitionSeries>
+          {SCENE_ORDER.flatMap((id, i) => {
+            const Component = COMPONENTS[id];
+            return [
+              ...(i === 0 ? [] : [<TransitionSeries.Transition key={`${id}-t`} presentation={fade()} timing={linearTiming({ durationInFrames: TRANSITION })} />]),
+              <TransitionSeries.Sequence key={id} durationInFrames={SCENE_DURATIONS[id]}>
+                <Component />
+              </TransitionSeries.Sequence>,
+            ];
+          })}
+        </TransitionSeries>
+        <Soundtrack />
+      </AbsoluteFill>
+    </PromoLanguage.Provider>
   );
 }

@@ -44,8 +44,11 @@ data/curated
 data/xhs
 /assets/xhs/
 
-# 本地演示、宣传及审核成品
-/assets/media/
+# 本地演示、宣传及审核成品，仅保留英文 README 引用的视频
+/assets/media/*
+!/assets/media/promo/
+/assets/media/promo/*
+!/assets/media/promo/promo-en-1280x720.mp4
 
 # App 安装包只存服务器 dl/ 目录（说明见 dl/README.md）
 dl/*.apk

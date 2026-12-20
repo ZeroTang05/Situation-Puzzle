@@ -9,6 +9,7 @@ import { RGB } from '../anim';
 import { SANS } from '../fonts';
 import { storySeaUrl } from '../visual-assets';
 import { VerdictBadge } from './verdict-badge';
+import { usePromoCopy } from '../locale';
 
 export const PHONE_W = 340;
 export const PHONE_H = 536;
@@ -115,6 +116,7 @@ interface TurnProps {
 
 /** 一条提问 / 还原：问题与判定同处一个气泡，样式对应站内 .turn-bubble */
 export function Turn({ kind, name, text, appear, verdictIn, verdict, confidence, pendingText, extra, pendingExtra }: TurnProps) {
+  const { language } = usePromoCopy();
   return (
     <div
       style={{
@@ -143,7 +145,7 @@ export function Turn({ kind, name, text, appear, verdictIn, verdict, confidence,
         }}
       >
         <p style={{ margin: 0, lineHeight: 1.45, fontSize: 15 }}>
-          {name && <strong style={{ color: 'var(--accent)', fontWeight: 600 }}>{name}：</strong>}
+          {name && <strong style={{ color: 'var(--accent)', fontWeight: 600 }}>{name}{language === 'en' ? ': ' : '：'}</strong>}
           {text}
         </p>
         {verdictIn <= 0 && <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>{pendingText}</p>}
@@ -152,7 +154,7 @@ export function Turn({ kind, name, text, appear, verdictIn, verdict, confidence,
           <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
             <VerdictBadge verdict={verdict} style={{ padding: '1px 6px', lineHeight: 1.3, transform: `scale(${verdictIn})`, display: 'inline-flex' }} />
             {confidence !== undefined && (
-              <small style={{ color: 'var(--muted)', fontSize: 12, opacity: verdictIn }}>{confidenceLabel(confidence, 'zh')}</small>
+              <small style={{ color: 'var(--muted)', fontSize: 12, opacity: verdictIn }}>{confidenceLabel(confidence, language)}</small>
             )}
             {extra}
           </p>

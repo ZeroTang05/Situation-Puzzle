@@ -1,25 +1,27 @@
 <div align="center">
-  <img src="assets/public/icon.svg" width="112" alt="超好玩海龟汤" />
+  <img src="assets/public/icon.svg" width="112" alt="Turtle Soup Mysteries" />
 
-# 超好玩海龟汤
+# Turtle Soup Mysteries
 
-"I'm Jev, the host of this soup. Ask boldly — I only answer Yes, No, or Irrelevant."
+“I'm Jev, your AI host. Ask me a yes-or-no question and see where it leads.”
 
 <p>
-  <a href="https://sp.xiaobaozi.cn"><img src="https://img.shields.io/badge/Play_now-sp.xiaobaozi.cn-7dd8c6?style=flat-square&amp;labelColor=0a1522" height="34" alt="Play now · sp.xiaobaozi.cn" /></a>
+  <a href="https://sp.xiaobaozi.cn/?lang=en"><img src="https://img.shields.io/badge/Play_now-sp.xiaobaozi.cn-7dd8c6?style=flat-square&amp;labelColor=0a1522" height="34" alt="Play now · sp.xiaobaozi.cn" /></a>
   <a href="https://tap.cn/lWI0BxJgz"><img src="https://img.shields.io/badge/Play_on-TapTap-50e6d7?style=flat-square&amp;labelColor=0a1522" height="34" alt="Play on TapTap" /></a>
 </p>
 
 [中文](./README.md) | English
 
-<div>
-  <video src="https://github.com/user-attachments/assets/07e2c114-72df-470c-a5f0-bab94d6aade3" controls></video>
-</div>
+<p align="center">
+  <a href="assets/media/promo/promo-en-1280x720.mp4?raw=true">
+    <img src="assets/screenshots/trailer-en.png" width="728" alt="Watch the 56-second English trailer for Turtle Soup Mysteries" />
+  </a>
+</p>
 
 <p align="center">
-  <img src="assets/screenshots/conversation.png" width="240" alt="Gameplay: ask the host Jev and get Yes/No/Irrelevant answers" />
-  <img src="assets/screenshots/library.png" width="240" alt="Puzzle library: browse by difficulty and category" />
-  <img src="assets/screenshots/profile.png" width="240" alt="Profile page: nickname, membership and play history" />
+  <img src="assets/screenshots/conversation-en.png" width="240" alt="Alex and Mia ask Jev questions and unlock their first hint in No Laughing Matter" />
+  <img src="assets/screenshots/library-en.png" width="240" alt="English puzzle library with filters for difficulty and category" />
+  <img src="assets/screenshots/profile-en.png" width="240" alt="Alex's profile with room credits, invitations and recent games" />
 </p>
 
 </div>

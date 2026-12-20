@@ -8,7 +8,7 @@ import { SeaBackground } from '../components/sea-background';
 import { VerdictBadge } from '../components/verdict-badge';
 import { SANS } from '../fonts';
 import type { Cue } from '../cues';
-import { RULES } from '../copy';
+import { usePromoCopy } from '../locale';
 import { storySeaUrl } from '../visual-assets';
 
 const BADGES = ['yes', 'no', 'irrelevant'] as const;
@@ -59,6 +59,7 @@ function LockIcon({ size }: { size: number }) {
 }
 
 export function RulesScene() {
+  const { RULES } = usePromoCopy();
   const frame = useCurrentFrame();
   const left = progress(frame, 12, 22);
   const right = progress(frame, 26, 22);

@@ -8,13 +8,14 @@ import { SeaBackground } from '../components/sea-background';
 import { SANS, SERIF } from '../fonts';
 import type { Cue } from '../cues';
 import { SCENE_DURATIONS } from '../timeline';
-import { BRAND, ENDING_SLOGAN } from '../copy';
+import { usePromoCopy } from '../locale';
 
 const ENDING_DURATION = SCENE_DURATIONS.ending;
 
 export const ENDING_CUES: Cue[] = [{ at: 2, sfx: 'drop', volume: 0.6 }, { at: 40, sfx: 'sparkle', volume: 0.45 }];
 
 export function EndingScene() {
+  const { BRAND, ENDING_SLOGAN, language } = usePromoCopy();
   const frame = useCurrentFrame();
   const logo = pop(frame, 4);
   const title = progress(frame, 16, 20);
@@ -34,7 +35,7 @@ export function EndingScene() {
             margin: '30px 0 0',
             fontSize: 76,
             fontWeight: 900,
-            letterSpacing: 8,
+            letterSpacing: language === 'en' ? -1 : 8,
             color: 'var(--ink)',
             opacity: title,
             transform: `translateY(${(1 - title) * 20}px)`,
@@ -48,7 +49,7 @@ export function EndingScene() {
             fontFamily: SERIF,
             fontSize: 36,
             fontWeight: 700,
-            letterSpacing: 10,
+            letterSpacing: language === 'en' ? 0 : 10,
             color: 'var(--gold)',
             opacity: slogan,
             filter: `blur(${(1 - slogan) * 6}px)`,

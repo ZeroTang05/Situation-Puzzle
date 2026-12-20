@@ -10,7 +10,8 @@ import { Turn } from '../components/phone';
 import { SeaBackground } from '../components/sea-background';
 import { SANS } from '../fonts';
 import type { Cue } from '../cues';
-import { MULTI, PHONE } from '../copy';
+import { displayVerdict } from '@jev/i18n';
+import { usePromoCopy } from '../locale';
 
 const BEAT_B = 146;
 const SEAT_START = 18;
@@ -25,7 +26,7 @@ const CHAT_JUDGE = 16;
 
 export const MULTI_CUES: Cue[] = [
   { at: INVITE_AT, sfx: 'send', volume: 0.55 },
-  ...MULTI.players.map((_, i): Cue => ({ at: SEAT_START + i * SEAT_GAP, sfx: 'pop-soft', volume: 0.32 })),
+  ...AVATAR_COLORS.map((_, i): Cue => ({ at: SEAT_START + i * SEAT_GAP, sfx: 'pop-soft', volume: 0.32 })),
   ...CHAT_STARTS.flatMap((at): Cue[] => [
     { at, sfx: 'send', volume: 0.4 },
     { at: at + CHAT_JUDGE, sfx: 'pop', volume: 0.5 },
@@ -37,6 +38,7 @@ export const MULTI_CUES: Cue[] = [
 ];
 
 function Avatar({ name, color, appear, host }: { name: string; color: string; appear: number; host: number }) {
+  const { MULTI } = usePromoCopy();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: 104, transform: `scale(${appear})`, opacity: Math.min(1, appear) }}>
       <div style={{ position: 'relative' }}>
@@ -82,17 +84,19 @@ function Avatar({ name, color, appear, host }: { name: string; color: string; ap
 }
 
 function HostButtons({ tapped }: { tapped: number }) {
+  const { language } = usePromoCopy();
   const base: CSSProperties = { flex: 1, textAlign: 'center', padding: '3px 0', borderRadius: 5, fontSize: 13, fontWeight: 700, border: '1px solid currentColor' };
   return (
-    <div style={{ display: 'flex', gap: 6, marginTop: 2, width: 180 }}>
-      <span style={{ ...base, color: 'var(--ok)', background: `rgba(${RGB.accent}, ${0.12 + tapped * 0.4})` }}>是</span>
-      <span style={{ ...base, color: 'var(--coral)' }}>否</span>
-      <span style={{ ...base, color: 'var(--muted)' }}>无关</span>
+    <div style={{ display: 'flex', gap: 6, marginTop: 2, width: language === 'en' ? 235 : 180 }}>
+      <span style={{ ...base, color: 'var(--ok)', background: `rgba(${RGB.accent}, ${0.12 + tapped * 0.4})` }}>{displayVerdict('yes', language)}</span>
+      <span style={{ ...base, color: 'var(--coral)' }}>{displayVerdict('no', language)}</span>
+      <span style={{ ...base, color: 'var(--muted)' }}>{displayVerdict('irrelevant', language)}</span>
     </div>
   );
 }
 
 export function MultiScene() {
+  const { MULTI, PHONE, language } = usePromoCopy();
   const frame = useCurrentFrame();
   const invite = pop(frame, INVITE_AT);
   const inviteOut = progress(frame, 60, 14);
@@ -210,7 +214,7 @@ export function MultiScene() {
       <div
         style={{
           position: 'absolute',
-          left: interpolate(cursorMove, [0, 1], [1180, 806]),
+          left: interpolate(cursorMove, [0, 1], [1180, language === 'en' ? 835 : 806]),
           top: interpolate(cursorMove, [0, 1], [720, 600]),
           opacity: cursorOpacity,
           transform: `scale(${press})`,

@@ -6,14 +6,14 @@ import { pop, progress, RGB } from '../anim';
 import { SeaBackground } from '../components/sea-background';
 import { SANS } from '../fonts';
 import type { Cue } from '../cues';
-import { FEATURES } from '../copy';
+import { scripts, usePromoCopy } from '../locale';
 
 const CARD_START = 8;
 const CARD_GAP = 12;
 
-export const FEATURES_CUES: Cue[] = FEATURES.map((_, i) => ({ at: CARD_START + i * CARD_GAP, sfx: 'card', volume: 0.5 }));
+export const FEATURES_CUES: Cue[] = scripts.zh.FEATURES.map((_, i) => ({ at: CARD_START + i * CARD_GAP, sfx: 'card', volume: 0.5 }));
 
-function FeatureIcon({ name }: { name: (typeof FEATURES)[number]['icon'] }) {
+function FeatureIcon({ name }: { name: (typeof scripts.zh.FEATURES)[number]['icon'] }) {
   const common = { width: 46, height: 46, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   switch (name) {
     case 'bowl':
@@ -48,6 +48,7 @@ function FeatureIcon({ name }: { name: (typeof FEATURES)[number]['icon'] }) {
 }
 
 export function FeaturesScene() {
+  const { FEATURES, language } = usePromoCopy();
   const frame = useCurrentFrame();
   return (
     <AbsoluteFill style={{ fontFamily: SANS }}>
@@ -92,7 +93,7 @@ export function FeaturesScene() {
                 <FeatureIcon name={f.icon} />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: 40, fontWeight: 900, color: 'var(--ink)', letterSpacing: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{title}</h3>
+                <h3 style={{ margin: 0, fontSize: language === 'en' ? 34 : 40, fontWeight: 900, color: 'var(--ink)', letterSpacing: language === 'en' ? 0 : 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{title}</h3>
                 <p style={{ margin: '10px 0 0', fontSize: 23, fontWeight: 500, color: 'var(--muted)' }}>{f.sub}</p>
               </div>
             </div>

@@ -7,6 +7,9 @@
     "studio": "remotion studio src/index.tsx",
     "audio": "node scripts/prepare-audio.ts",
     "still": "node scripts/render-stills.ts",
+    "still:en": "node scripts/render-stills.ts --en",
+    "cover:en": "remotion still src/index.tsx Cover-EN ../../assets/screenshots/trailer-en.png",
+    "render:en": "remotion render src/index.tsx Promo-EN ../../assets/media/promo/promo-en-1280x720.mp4 --codec=h264 --crf=16",
     "render": "remotion render src/index.tsx Promo ../../assets/media/promo/promo-1280x720.mp4 --codec=h264 --crf=16"
   },
   "dependencies": {
