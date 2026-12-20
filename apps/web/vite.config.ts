@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import taptap from '../taptap/h5.config.json';
 
 // 本地开发时代理到的 API 地址；8080 被占用时用 API_PROXY_TARGET 换端口。
 const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:8080';
@@ -10,6 +11,7 @@ export default defineConfig(({ mode, command }) => {
   const debug = mode === 'taptap-debug';
   const env = loadEnv(mode, process.cwd());
   const apiBase = env.VITE_API_BASE_URL ?? 'https://sp.xiaobaozi.cn';
+  const shareTemplateId = env.VITE_TAPTAP_SHARE_TEMPLATE_ID?.trim() || taptap.shareTemplateId;
   const proxyTarget = h5 ? (process.env.API_PROXY_TARGET ?? apiBase) : apiTarget;
   const proxyChangesHost = new URL(proxyTarget).protocol === 'https:';
   if (h5) {
@@ -22,7 +24,10 @@ export default defineConfig(({ mode, command }) => {
     define: {
       'import.meta.env.VITE_TAPTAP_H5': JSON.stringify(String(h5)),
       'import.meta.env.VITE_TAPTAP_DEBUG': JSON.stringify(String(debug)),
-      ...(h5 ? { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify(command === 'serve' ? '' : apiBase) } : {}),
+      ...(h5 ? {
+        'import.meta.env.VITE_API_BASE_URL': JSON.stringify(command === 'serve' ? '' : apiBase),
+        'import.meta.env.VITE_TAPTAP_SHARE_TEMPLATE_ID': JSON.stringify(shareTemplateId),
+      } : {}),
     },
     plugins: [react()],
     server: {

@@ -18,7 +18,7 @@ import { HintCapsule, useHintPlayer } from '../game/hint-capsule.js';
 import { GameHeader } from '../game/game-header.js';
 import { ChatInput } from '../game/chat-input.js';
 import { AiJudgeControls } from '../game/ai-judge-controls.js';
-import { canShareTapInvite, shareTapInvite } from './taptap-invite.js';
+import { shareTapInvite } from './taptap-invite.js';
 import { isTapH5 } from '../app-runtime.js';
 import { inviteUrl, confidenceLabel } from '../game/game-display.js';
 import { StoryCard } from '../game/story-card.js';
@@ -56,7 +56,7 @@ export function RoomPage({ session }: { session: Session | null }) {
   const setInputMode = (next: InputMode) => { void outbox.update((value) => ({ ...value, mode: next, tab: next === 'discussion' ? 'discuss' : 'qa' })).catch(() => undefined); };
   const setText = (next: string) => { void outbox.update((value) => ({ ...value, drafts: { ...value.drafts, [inputMode]: next } })).catch(() => undefined); };
   const [managementOpen, setManagementOpen] = useState(false);
-  const [inviteCopied, setInviteCopied] = useState(false);
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
   const managementRef = useRef<HTMLElement>(null);
   const managementToggleRef = useRef<HTMLButtonElement>(null);
   const answeredRef = useRef<HTMLElement>(null);
@@ -123,7 +123,7 @@ export function RoomPage({ session }: { session: Session | null }) {
           localStorage.setItem(`jev.invite.${roomId}`, result.inviteToken);
           if (copyRotatedInvite) {
             await navigator.clipboard.writeText(inviteUrl(siteOrigin(), result.inviteToken, 'room'));
-            setInviteCopied(true);
+            setInviteNotice(copy.inviteCopied);
           }
         }
         return result;
@@ -133,7 +133,7 @@ export function RoomPage({ session }: { session: Session | null }) {
         setBusyCommand(null);
       }
     },
-    [busy, status, outbox.submit, state?.controlVersion, roomId, copy.confirm],
+    [busy, status, outbox.submit, state?.controlVersion, roomId, copy.confirm, copy.inviteCopied, language],
   );
 
   useEffect(() => {
@@ -216,16 +216,17 @@ export function RoomPage({ session }: { session: Session | null }) {
 
   // 每次读取最新令牌，重置邀请后立即使用新链接。
   const shareRoom = async () => {
+    setError(null);
     const token = localStorage.getItem(`jev.invite.${roomId}`)
       ?? (await run('rotate_invite', undefined, undefined, false))?.inviteToken;
-    if (token) shareTapInvite('room', token, () => setError(copy.invitePreviewFail));
+    if (token) shareTapInvite('room', token, (failure) => setError(failure === 'unavailable' ? copy.tapInviteUnavailable : copy.tapInviteFailed));
   };
   const copyInvite = async () => {
     try {
       const token = localStorage.getItem(`jev.invite.${roomId}`);
       if (!token) { await run('rotate_invite'); return; }
       await navigator.clipboard.writeText(inviteUrl(siteOrigin(), token, 'room'));
-      setInviteCopied(true);
+      setInviteNotice(copy.inviteCopied);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -306,9 +307,12 @@ export function RoomPage({ session }: { session: Session | null }) {
             <VisibilityToggle checked={state.isPublic} disabled={busy} onChange={(next) => void run('set_visibility', { isPublic: next })} />
           </div>
           <div className="room-management-actions">
-            <button className="btn room-management-wide" disabled={busy} onClick={() => void copyInvite()}>{isTapH5 ? (language === 'zh' ? '复制网页链接' : 'Copy web link') : copy.invite}</button>
-            {canShareTapInvite() && <button className="btn room-management-wide" disabled={busy} onClick={() => void shareRoom()}>{language === 'zh' ? '分享 TapTap 邀请卡' : 'Share on TapTap'}</button>}
-            <button className="btn" disabled={busy} onClick={() => void run('rotate_invite')}>{language === 'zh' ? copy.resettingInvite : copy.resetInviteEn}</button>
+            {isTapH5 && <button className="btn room-management-wide" disabled={busy} onClick={() => void shareRoom()}>{copy.tapInviteFriends}</button>}
+            <button className={isTapH5 ? 'btn btn-ghost room-management-wide' : 'btn room-management-wide'} disabled={busy} onClick={() => void copyInvite()}>{isTapH5 ? copy.copyWebInvite : copy.invite}</button>
+            <button className="btn" disabled={busy} onClick={async () => {
+              const result = await run('rotate_invite', undefined, undefined, !isTapH5);
+              if (isTapH5 && result?.inviteToken) setInviteNotice(copy.inviteReset);
+            }}>{language === 'zh' ? copy.resettingInvite : copy.resetInviteEn}</button>
             <button
               className="btn btn-danger"
               disabled={busy}
@@ -328,7 +332,7 @@ export function RoomPage({ session }: { session: Session | null }) {
         )}
       </section>}
       {/* 邀请链接已复制：悬浮提示，2 秒后自动消失 */}
-      {inviteCopied && <Toast message={copy.inviteCopied} onDone={() => setInviteCopied(false)} />}
+      {inviteNotice && <Toast message={inviteNotice} onDone={() => setInviteNotice(null)} />}
 
       {/* ---------- 游戏区 ---------- */}
       {round && (

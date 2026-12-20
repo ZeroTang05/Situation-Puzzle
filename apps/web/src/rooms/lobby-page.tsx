@@ -18,7 +18,7 @@ import { Toast } from '../toast.js';
 import { useLobbySync } from './use-lobby-sync.js';
 import { MemberList } from './room-page.js';
 import { VisibilityToggle } from './visibility-toggle.js';
-import { canShareTapInvite, shareTapInvite } from './taptap-invite.js';
+import { shareTapInvite } from './taptap-invite.js';
 import { isTapH5, siteOrigin } from '../app-runtime.js';
 
 interface LobbySnapshot {
@@ -190,14 +190,14 @@ export function LobbyPage({ session }: { session: Session | null }) {
     setHostPrompt(next);
   }, [data, isHost]);
 
-  const copyInvite = async (nativeShare = false) => {
+  const inviteFriends = async (nativeShare = false) => {
     if (!lobbyId || busy) return;
     setBusy(true);
     setError(null);
     try {
       const { token } = await api<{ token: string; kind: 'lobby' }>(`/lobbies/${lobbyId}/invite`, { method: 'POST' });
       if (nativeShare) {
-        shareTapInvite('lobby', token, () => setError(copy.invitePreviewFail));
+        shareTapInvite('lobby', token, (failure) => setError(failure === 'unavailable' ? copy.tapInviteUnavailable : copy.tapInviteFailed));
       } else {
         await navigator.clipboard.writeText(inviteUrl(siteOrigin(), token, 'lobby'));
         setInviteCopied(true);
@@ -276,8 +276,8 @@ export function LobbyPage({ session }: { session: Session | null }) {
               <VisibilityToggle checked={data.isPublic} disabled={busy} onChange={toggleVisibility} />
             </div>
             <div className="hint-row">
-              <button className="btn" disabled={busy} onClick={() => void copyInvite()}>{isTapH5 ? (language === 'zh' ? '复制网页链接' : 'Copy web link') : copy.invite}</button>
-              {canShareTapInvite() && <button className="btn" disabled={busy} onClick={() => void copyInvite(true)}>{language === 'zh' ? '分享 TapTap 邀请卡' : 'Share on TapTap'}</button>}
+              {isTapH5 && <button className="btn" disabled={busy} onClick={() => void inviteFriends(true)}>{copy.tapInviteFriends}</button>}
+              <button className={isTapH5 ? 'btn btn-ghost' : 'btn'} disabled={busy} onClick={() => void inviteFriends()}>{isTapH5 ? copy.copyWebInvite : copy.invite}</button>
               <button
                 className="btn btn-danger"
                 disabled={busy}
