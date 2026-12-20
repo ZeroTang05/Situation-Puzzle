@@ -9,6 +9,7 @@ import type { Session } from '../session.js';
 import { soloStore, type SoloSessionRow } from '../solo/local-store.js';
 import { HintCapsule, useHintPlayer } from '../game/hint-capsule.js';
 import { TurnCard, type PreviewTurn } from '../game/turn-card.js';
+import { useSoloChatScroll } from '../game/use-solo-chat-scroll.js';
 import { GameHeader } from '../game/game-header.js';
 import { ChatInput } from '../game/chat-input.js';
 import { AiJudgeControls } from '../game/ai-judge-controls.js';
@@ -22,7 +23,10 @@ export function CreationPreviewPage({ session: account }: { session: Session | n
   const [turns, setTurns] = useState<PreviewTurn[]>([]); const [input, setInput] = useState(''); const [mode, setMode] = useState<'ask' | 'solve'>('ask');
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [revision, setRevision] = useState(0);
   const [useLargeModel, setUseLargeModel] = useState(false);
-  const forceNew = useRef(false); const chatRef = useRef<HTMLElement>(null);
+  const forceNew = useRef(false);
+  const solved = local?.status === 'solved';
+  const finished = solved || Boolean(local?.revealedAnswer);
+  const { chatRef, resultRef } = useSoloChatScroll(turns.length, finished);
   // 已解锁提示文本（hook 依赖它，须在提前 return 之前算好）
   const hintList = turns.filter((turn) => turn.result === 'hint').map((turn) => turn.text);
   const hintPlayer = useHintPlayer(hintList);
@@ -45,7 +49,6 @@ export function CreationPreviewPage({ session: account }: { session: Session | n
     })();
     return () => { cancelled = true; };
   }, [account?.user.id, puzzleId, revision]);
-  useEffect(() => { chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: 'smooth' }); }, [turns.length, local?.revealedAnswer]);
 
   const ask = async () => {
     if (!local || !preview || !input.trim() || busy) return;
@@ -100,7 +103,6 @@ export function CreationPreviewPage({ session: account }: { session: Session | n
   }
   if (!local || !preview) return <main className="shell page-loading">{text.loading}</main>;
 
-  const solved = local.status === 'solved';
   const hintProgress = `${local.hintsUnlocked.length}/${preview.hintsTotal}`;
   return (
     <main className="shell solo-shell">
@@ -122,22 +124,22 @@ export function CreationPreviewPage({ session: account }: { session: Session | n
         {turns.filter((turn) => turn.result !== 'hint').map((turn) => (
           <TurnCard key={turn.localTurnId} turn={turn} copy={copy} language={language} />
         ))}
-        <div className={`appear-slot${solved ? ' open' : ''}`}>
-          {solved && (
-            <section className="panel verdict-panel">
-              <p className="verdict-badge verdict-solved">✓</p>
-              <p className="muted">{text.previewTitle}</p>
-            </section>
-          )}
-        </div>
-        <div className={`appear-slot${local.revealedAnswer ? ' open' : ''}`}>
-          {local.revealedAnswer && (
-            <section className="panel answer-panel">
-              <h3>{text.answer}</h3>
-              <p className="puzzle-answer">{local.revealedAnswer}</p>
-            </section>
-          )}
-        </div>
+        {finished && (
+          <div className="stack solo-result" ref={resultRef}>
+            {solved && (
+              <section className="panel verdict-panel">
+                <p className="verdict-badge verdict-solved">✓</p>
+                <p className="muted">{text.previewTitle}</p>
+              </section>
+            )}
+            {local.revealedAnswer && (
+              <section className="panel answer-panel">
+                <h3>{text.answer}</h3>
+                <p className="puzzle-answer">{local.revealedAnswer}</p>
+              </section>
+            )}
+          </div>
+        )}
         </div>
       </section>
 
@@ -156,7 +158,7 @@ export function CreationPreviewPage({ session: account }: { session: Session | n
           }}>
             {text.hint} {hintProgress}
           </button>
-          <button className="btn btn-sm" aria-pressed={mode === 'solve'} disabled={busy || solved || Boolean(local.revealedAnswer)} onClick={() => {
+          <button className="btn btn-sm" aria-pressed={mode === 'solve'} disabled={busy || finished} onClick={() => {
             const next = mode === 'solve' ? 'ask' : 'solve';
             setMode(next);
             setInput('');
@@ -165,7 +167,7 @@ export function CreationPreviewPage({ session: account }: { session: Session | n
           <button className="btn btn-sm" disabled={busy || Boolean(local.revealedAnswer)} onClick={() => void reveal()}>{text.reveal}</button>
         </section>
 
-        {!solved && !local.revealedAnswer && (
+        {!finished && (
           <footer className="composer solo-composer">
             <AiJudgeControls mode={mode} useLargeModel={useLargeModel} disabled={busy} onChange={setUseLargeModel} />
             <div className="composer-row">

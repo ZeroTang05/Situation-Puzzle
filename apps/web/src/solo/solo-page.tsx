@@ -20,6 +20,7 @@ import { GameHeader } from '../game/game-header.js';
 import { ChatInput } from '../game/chat-input.js';
 import { AiJudgeControls } from '../game/ai-judge-controls.js';
 import { TurnCard } from '../game/turn-card.js';
+import { useSoloChatScroll } from '../game/use-solo-chat-scroll.js';
 import { StoryCard } from '../game/story-card.js';
 import { Toast } from '../toast.js';
 
@@ -63,7 +64,9 @@ export function SoloPage({ session: authSession }: { session: Session | null }) 
   const [error, setError] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState(false);
   const [publicStats, setPublicStats] = useState<{ upCount: number; downCount: number } | null>(null);
-  const chatRef = useRef<HTMLElement>(null);
+  const solved = session?.status === 'solved';
+  const finished = solved || Boolean(session?.revealedAnswer);
+  const { chatRef, resultRef } = useSoloChatScroll(turns.length, finished);
   const randomRequestRef = useRef<AbortController | null>(null);
   // 已解锁提示文本（hook 依赖它，须在提前 return 之前算好）
   const hintList = turns.filter((turn) => turn.result === 'hint').map((turn) => turn.text);
@@ -142,12 +145,6 @@ export function SoloPage({ session: authSession }: { session: Session | null }) 
       randomRequestRef.current?.abort();
     };
   }, [puzzleId, language, copy.soloLoadFail]);
-
-  // 新回合或对局状态翻转（解出弹结算、揭晓弹汤底）都把聊天滚到底，弹出的面板不留在折叠线外
-  useEffect(() => {
-    const chat = chatRef.current;
-    if (chat) chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
-  }, [turns.length, session?.status, session?.revealedAnswer]);
 
   const persistDraft = useCallback(
     (mode: InputMode, value: string) => {
@@ -317,7 +314,6 @@ export function SoloPage({ session: authSession }: { session: Session | null }) 
   }
   if (!session) return <main className="shell page-loading">{copy.loadingRound}</main>;
 
-  const solved = session.status === 'solved';
   const canRate = canRateSoloPuzzle(session.revealedAnswer, turns);
 
   return (
@@ -345,10 +341,10 @@ export function SoloPage({ session: authSession }: { session: Session | null }) 
       {/* 对话区：提示胶囊挂在区顶（题面下方），只遮对话流、不遮输入区与操作行 */}
       <div className="chat-area">
         {/* 提示悬浮胶囊：10 秒自动收起 */}
-        <HintCapsule hints={hintList} open={hintPlayer.open} index={hintPlayer.index} onIndex={hintPlayer.show} />
+        <HintCapsule hints={hintList} open={!finished && hintPlayer.open} index={hintPlayer.index} onIndex={hintPlayer.show} />
         <section className="chat solo-chat game-scroll" ref={chatRef} aria-live="polite">
         <div className="chat-stream">
-        {turns.length === 0 && (
+        {!finished && turns.length === 0 && (
           <div className="chat-empty">
             <p className="chat-empty-title">{copy.soloEmptyTitle}</p>
             <p className="muted chat-empty-hint">{copy.soloEmptyHint}</p>
@@ -369,23 +365,22 @@ export function SoloPage({ session: authSession }: { session: Session | null }) 
         {turns.filter((turn) => turn.result !== 'hint').map((turn) => (
           <TurnCard key={turn.localTurnId} turn={turn} copy={copy} language={language} />
         ))}
-        <div className={`appear-slot${solved ? ' open' : ''}`}>
-          {solved && (
-            <section className="panel verdict-panel">
-              <p className="verdict-badge verdict-solved">{displayVerdict('solved', language)}</p>
-              <p>{verdictDetail('solved', language)}</p>
-            </section>
-          )}
-        </div>
-
-        <div className={`appear-slot${session.revealedAnswer ? ' open' : ''}`}>
-          {session.revealedAnswer && (
-            <section className="panel answer-panel">
-              <h3>{copy.answer}</h3>
-              <p className="puzzle-answer">{session.revealedAnswer}</p>
-            </section>
-          )}
-        </div>
+        {finished && (
+          <div className="stack solo-result" ref={resultRef}>
+            {solved && (
+              <section className="panel verdict-panel">
+                <p className="verdict-badge verdict-solved">{displayVerdict('solved', language)}</p>
+                <p>{verdictDetail('solved', language)}</p>
+              </section>
+            )}
+            {session.revealedAnswer && (
+              <section className="panel answer-panel">
+                <h3>{copy.answer}</h3>
+                <p className="puzzle-answer">{session.revealedAnswer}</p>
+              </section>
+            )}
+          </div>
+        )}
 
         {/* 首次提交还原或公布汤底后才开放评价。 */}
         <div className={`appear-slot${canRate && publicStats ? ' open' : ''}`}>
@@ -408,7 +403,7 @@ export function SoloPage({ session: authSession }: { session: Session | null }) 
         </div>
         {/* 输入区在解出/揭晓后整体收起：槽位常驻、动画滑出，聊天区高度不被瞬间顶变形；
             操作行跟在输入区下方（布局对齐多人模式的「输入行在上、操作行在下」），终局后保留禁用态 */}
-        <div className={`appear-slot${!solved && !session.revealedAnswer ? ' open' : ''}`} inert={solved || Boolean(session.revealedAnswer)}>
+        <div className={`appear-slot${!finished ? ' open' : ''}`} inert={finished}>
           <footer className="composer solo-composer">
             <AiJudgeControls mode={inputMode} useLargeModel={useLargeModel} disabled={changingPuzzle || sending} onChange={setUseLargeModel} />
             <div className="composer-row">
@@ -445,7 +440,7 @@ export function SoloPage({ session: authSession }: { session: Session | null }) 
           }}>
             {copy.hint} {session.hintsUnlocked.length}/3
           </button>
-          <button className="btn btn-sm" aria-pressed={inputMode === 'solve'} disabled={changingPuzzle || sending || solved || Boolean(session.revealedAnswer)} onClick={() => {
+          <button className="btn btn-sm" aria-pressed={inputMode === 'solve'} disabled={changingPuzzle || sending || finished} onClick={() => {
             const next = inputMode === 'solve' ? 'ask' : 'solve';
             setInputMode(next);
             setText('');

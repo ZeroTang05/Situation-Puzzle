@@ -729,9 +729,10 @@ html.taptap-h5 .hero-heading .help-btn { -webkit-tap-highlight-color: transparen
   min-height: 24vh;
 }
 
-/* 消息流整体贴底：最新一条紧邻输入区，历史向上滚动查看。 */
+/* 短对话贴底，长对话按内容撑高。压缩消息流会让靠底排列的首条消息落到滚动起点上方。 */
 .chat-stream {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
   gap: 10px;
   min-height: 100%;
@@ -905,7 +906,9 @@ html.taptap-h5 .hero-heading .help-btn { -webkit-tap-highlight-color: transparen
 
 .solo-shell .topbar { flex: none; min-height: 52px; }
 .solo-shell .btn, .solo-shell .field, .solo-shell .panel, .solo-shell .hero-card { border-radius: 0; }
-.solo-chat { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: 0; padding: 10px 0; }
+.solo-shell > .chat-area, .solo-shell > .solo-chat { flex: 1 1 0; }
+.solo-chat { min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: 0; padding: 10px 0; }
+.solo-result { scroll-margin-top: 10px; }
 .solo-chat .panel { border-radius: 4px; padding: 10px; }
 .solo-chat .panel p { margin: 4px 0; }
 .solo-bottom { flex: none; max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; }
@@ -1057,7 +1060,6 @@ html.taptap-h5 .room-management {
 /* 对话流包在 .chat-area（提示胶囊的定位锚点）里，滚动交给内部 .chat */
 .room-playing > .chat-area { flex: 1 1 auto; min-height: 0; flex-shrink: 1; }
 .room-playing > .chat-area > .chat { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.room-playing > .chat-area > .chat > * { flex-shrink: 0; }
 .room-playing > .composer { position: static; padding: 4px 0 0; background: var(--bg); }
 .room-playing > .hint-row { padding: 4px 0 0; }
 .room-playing > .story-wrap { max-height: 22dvh; }

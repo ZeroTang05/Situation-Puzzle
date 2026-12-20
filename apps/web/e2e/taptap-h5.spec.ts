@@ -194,6 +194,41 @@ test.describe('TapTap H5 共享网页', () => {
     await reference.close();
   });
 
+  test('长汤底从开头显示，能上下翻阅完整提问和评分', async ({ page }) => {
+    // 同一道长题在不同环境的 UUID 不同，用公开题库中的作品编号定位。
+    const catalog = await page.request.get(new URL('/api/v1/puzzles?language=zh&difficulty=hard&category=henkaku&limit=50', referenceEntry).href);
+    expect(catalog.ok()).toBe(true);
+    const puzzle = (await catalog.json()).data.items.find((item: { legacyId: string }) => item.legacyId === 'xerm-0094');
+    expect(puzzle, '验收题库应包含《魔女规则怪谈》').toBeDefined();
+    const route = `/solo/${puzzle.id}?lang=zh`;
+
+    for (const url of [h5Url(route), new URL(route, referenceEntry).href]) {
+      await page.goto(url);
+      const story = page.locator('.story-card');
+      const chat = page.locator('.solo-chat');
+      const actions = page.locator('.solo-action-row');
+      await page.getByRole('textbox').first().fill('香囊是为了掩盖鱼腥味吗？');
+      await page.getByRole('button', { name: '发送', exact: true }).click();
+      await expect(chat.locator('.turn-result')).toBeVisible();
+      await page.getByRole('button', { name: '提示 0/3' }).click();
+      await expect(page.locator('.hint-capsule')).toBeVisible();
+      await page.getByRole('button', { name: '看汤底' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: '确定', exact: true }).click();
+      await expect(chat.locator('.answer-panel h3')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.hint-capsule')).toHaveCount(0);
+      const storyBox = await story.boundingBox();
+      const actionBox = await actions.boundingBox();
+      const distance = await chat.evaluate((el) => el.scrollHeight);
+      await chat.hover();
+      await page.mouse.wheel(0, distance);
+      await expect(chat.getByRole('group', { name: '题目投票' })).toBeInViewport({ ratio: 1 });
+      await page.mouse.wheel(0, -distance);
+      await expect(chat.locator('.turn').first()).toBeInViewport({ ratio: 1 });
+      expect(await story.boundingBox()).toEqual(storyBox);
+      expect(await actions.boundingBox()).toEqual(actionBox);
+    }
+  });
+
   test('真实单人完整流程、断网恢复、草稿和诊断脱敏', async ({ page, context }, info) => {
     const failures: string[] = [];
     const responses: Array<{ path: string; status: number }> = [];
