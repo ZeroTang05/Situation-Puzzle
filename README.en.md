@@ -5,8 +5,10 @@
 
 "I'm Jev, the host of this soup. Ask boldly — I only answer Yes, No, or Irrelevant."
 
-[![Play now](https://img.shields.io/badge/Play_sp.xiaobaozi.cn-7dd8c6?style=flat-square&labelColor=0a1522)](https://sp.xiaobaozi.cn)
-[![License](https://img.shields.io/badge/License-GPL--3.0-e6c07d?style=flat-square&labelColor=0a1522)](./LICENSE)
+<p>
+  <a href="https://sp.xiaobaozi.cn"><img src="https://img.shields.io/badge/Play_now-sp.xiaobaozi.cn-7dd8c6?style=flat-square&amp;labelColor=0a1522" height="34" alt="Play now · sp.xiaobaozi.cn" /></a>
+  <a href="https://tap.cn/lWI0BxJgz"><img src="https://img.shields.io/badge/Play_on-TapTap-50e6d7?style=flat-square&amp;labelColor=0a1522" height="34" alt="Play on TapTap" /></a>
+</p>
 
 [中文](./README.md) | English
 

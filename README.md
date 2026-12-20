@@ -5,8 +5,10 @@
 
 「我是 Jev，这碗汤的主持人。大胆提问，我只回答『是、否、无关』。」
 
-[![在线畅玩](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E7%95%85%E7%8E%A9-sp.xiaobaozi.cn-7dd8c6?style=flat-square&labelColor=0a1522)](https://sp.xiaobaozi.cn)
-[![License](https://img.shields.io/badge/License-GPL--3.0-e6c07d?style=flat-square&labelColor=0a1522)](./LICENSE)
+<p>
+  <a href="https://sp.xiaobaozi.cn"><img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E7%95%85%E7%8E%A9-sp.xiaobaozi.cn-7dd8c6?style=flat-square&amp;labelColor=0a1522" height="34" alt="在线畅玩 · sp.xiaobaozi.cn" /></a>
+  <a href="https://tap.cn/lWI0BxJgz"><img src="https://img.shields.io/badge/TapTap-%E6%B8%B8%E7%8E%A9-50e6d7?style=flat-square&amp;labelColor=0a1522" height="34" alt="TapTap 游玩" /></a>
+</p>
 
 中文 | [English](./README.en.md)
 
