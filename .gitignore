@@ -60,3 +60,7 @@ apps/miniprogram/.swc
 
 # 宣传片音频（Mixkit 许可不允许单独再分发，由 apps/promo/scripts/prepare-audio.ts 生成）
 apps/promo/public/audio/
+
+# 本地调试临时目录
+.tmp-mp-shell/
+.tmp-taptap/
