@@ -7,6 +7,8 @@
  *   普通网页使用同源 Cookie，账号数据仍由同一服务端提供。
  * - Capacitor 原生桥会在 WebView 里注入 window.Capacitor，据此区分壳与浏览器
  */
+import { clientStorage } from './client-storage.js';
+
 export const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 export const isTapH5 = import.meta.env.VITE_TAPTAP_H5 === 'true';
 
@@ -33,7 +35,7 @@ const TOKEN_KEY = isTapH5 ? 'jev.taptap-h5-session-token' : 'jev.app-session-tok
 /** App 壳与 H5 的业务和认证请求携带本站会话令牌。 */
 export function authorizationHeader(): Record<string, string> {
   if (!usesBearer) return {};
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = clientStorage.getItem(TOKEN_KEY);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -42,7 +44,7 @@ export function authorizationHeader(): Record<string, string> {
  * 每次请求实时读取 localStorage，取最新选择；语言状态本身在 state/language.tsx。
  */
 export function languageHeader(): Record<string, string> {
-  const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem('jev.language');
+  const stored = clientStorage.getItem('jev.language');
   return { 'X-Jev-Language': stored === 'en' ? 'en' : 'zh' };
 }
 
@@ -50,16 +52,16 @@ export function languageHeader(): Record<string, string> {
 export function captureBearerToken(response: Response): void {
   if (!usesBearer) return;
   const token = response.headers.get('set-auth-token');
-  if (token) localStorage.setItem(TOKEN_KEY, token);
+  if (token) clientStorage.setItem(TOKEN_KEY, token);
 }
 
 export function clearBearerToken(): void {
-  if (usesBearer) localStorage.removeItem(TOKEN_KEY);
+  if (usesBearer) clientStorage.removeItem(TOKEN_KEY);
 }
 
 /** OAuth 回流交接直接写入令牌（不走响应头），同样只对壳生效 */
 export function storeBearerToken(token: string): void {
-  if (usesBearer) localStorage.setItem(TOKEN_KEY, token);
+  if (usesBearer) clientStorage.setItem(TOKEN_KEY, token);
 }
 
 /** H5 部署在平台子目录，站内整页跳转要保留实际入口和 HashRouter 路径。 */

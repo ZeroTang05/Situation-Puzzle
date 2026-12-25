@@ -83,6 +83,65 @@ async function invalidateSavedSoloToken(page: Page): Promise<string> {
 test.describe('TapTap H5 共享网页', () => {
   test.skip(!h5Entry, '需要 TAPTAP_H5_URL 指向实际 H5 构建入口');
 
+  test('冷启动时会话查询较慢，仍可直接进入单人题库', async ({ page, context }) => {
+    // 只延迟真实的会话请求，题库正常联网。
+    const client = await context.newCDPSession(page);
+    await client.send('Network.enable');
+    await client.send('Network.emulateNetworkConditionsByRule', {
+      offline: false,
+      matchedNetworkConditions: [...new Set([new URL(h5Url()).origin, new URL(referenceEntry).origin])].map((origin) => ({
+        urlPattern: `${origin}/api/v1/auth/get-session*`, latency: 5000, downloadThroughput: -1, uploadThroughput: -1,
+      })),
+    });
+    const session = page.waitForRequest(/\/auth\/get-session/);
+    let settled = false;
+    page.on('response', (response) => {
+      if (response.url().includes('/auth/get-session')) settled = true;
+    });
+    await page.goto(h5Url());
+    await session;
+    await page.getByRole('button', { name: '单人推理', exact: true }).click();
+    await expect(page.locator('.puzzle-card').first()).toBeVisible();
+    expect(settled).toBe(false);
+    await client.detach();
+  });
+
+  test('本地存储已满时仍可启动首页并打开题库', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(h5Url());
+    await expect(page.getByRole('button', { name: '单人推理', exact: true })).toBeVisible();
+    // 只写入本用例独有的浏览器上下文，逐步填满剩余空间再重新启动。
+    await page.evaluate(() => {
+      localStorage.removeItem('jev.language');
+      let size = 1024 * 1024;
+      let index = 0;
+      while (size > 0) {
+        try {
+          localStorage.setItem(`fill.${index++}`, 'a'.repeat(size));
+        } catch (error) {
+          if (!(error instanceof DOMException && error.name === 'QuotaExceededError')) throw error;
+          size = Math.floor(size / 2);
+        }
+      }
+    });
+    await page.reload();
+    await page.getByRole('button', { name: '单人推理', exact: true }).click();
+    await expect(page.locator('.puzzle-card').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('匿名打开邀请时，保留会客厅和房间各自的登录回跳路径', async ({ page }) => {
+    for (const kind of ['lobby', 'room']) {
+      const path = `/${kind}/invite/0123456789abcdef0123456789abcdef`;
+      await page.goto(h5Url(path));
+      await expect(page.getByRole('button', { name: 'TapTap 一键登录', exact: true })).toBeVisible();
+      const [route, search] = new URL(page.url()).hash.slice(1).split('?');
+      expect(route).toBe('/login');
+      expect(new URLSearchParams(search).get('next')).toBe(path);
+    }
+  });
+
   test('首页入口、移动布局与网页一致，子目录刷新和登录链接正确', async ({ page, context }, info) => {
     const reference = await context.newPage();
     const failures: string[] = [];
@@ -93,6 +152,7 @@ test.describe('TapTap H5 共享网页', () => {
       await Promise.all([page.goto(h5Url()), reference.goto(referenceEntry)]);
       await expect(page.getByRole('button', { name: '单人推理', exact: true })).toBeVisible();
       await expect(reference.getByRole('button', { name: '单人推理', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: '开房间（登录）', exact: true })).toBeVisible();
       expect(await page.getByRole('button').allTextContents()).toEqual((await reference.getByRole('button').allTextContents()).filter((text) => text !== 'App 下载' && text !== 'Get the App'));
       await expect(page.locator('.site-footer')).toHaveCount(0);
       await expectSingleRowTopbar(page, width);

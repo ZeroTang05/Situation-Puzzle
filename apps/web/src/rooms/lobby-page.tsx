@@ -3,6 +3,7 @@
  * 2 秒轮询即心跳；开局后自动跳正式房间。
  * 房主：选题（跳题库带回）、开始本局、生成邀请、踢人、解散。非房主：离开。
  */
+import { clientStorage } from '../client-storage.js';
 import { useDialog, Modal } from '@jev/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
@@ -18,7 +19,7 @@ import { Toast } from '../toast.js';
 import { useLobbySync } from './use-lobby-sync.js';
 import { MemberList } from './room-page.js';
 import { VisibilityToggle } from './visibility-toggle.js';
-import { shareTapInvite } from './taptap-invite.js';
+import { shareTapInvite } from './taptap-share.js';
 import { isTapH5, siteOrigin } from '../app-runtime.js';
 
 interface LobbySnapshot {
@@ -73,7 +74,7 @@ export function LobbyPage({ session }: { session: Session | null }) {
   // 房主自己也会收到（同一 broadcastLobbyStarted 不区分身份），导航到结果一致。
   // replace：lobby 是过渡态（已 closed、座位清空、邀请撤销），不应留在 history 栈里被返回。
   useLobbySync(lobbyId, (event) => {
-    if (event.inviteToken) localStorage.setItem(`jev.invite.${event.roomId}`, event.inviteToken);
+    if (event.inviteToken) clientStorage.setItem(`jev.invite.${event.roomId}`, event.inviteToken);
     navigate(`/rooms/${event.roomId}`, { replace: true });
   });
 
@@ -94,7 +95,7 @@ export function LobbyPage({ session }: { session: Session | null }) {
     setError(null);
     try {
       const result = await api<{ roomId: string; inviteToken: string }>(`/lobbies/${lobbyId}/start`, { method: 'POST' });
-      localStorage.setItem(`jev.invite.${result.roomId}`, result.inviteToken);
+      clientStorage.setItem(`jev.invite.${result.roomId}`, result.inviteToken);
       // replace：lobby 是过渡态（已 closed、座位清空、邀请撤销），不应留在 history 栈里被返回。
       navigate(`/rooms/${result.roomId}`, { replace: true });
     } catch (err) {

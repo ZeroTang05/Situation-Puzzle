@@ -12,7 +12,7 @@ import { creationCopy } from '../creations/copy.js';
 import { BrandHeading } from '../brand-heading.js';
 import { NotificationBell } from '../social/notification-bell.js';
 
-export function HomePage({ session }: { session: Session | null }) {
+export function HomePage({ session, sessionPending = false }: { session: Session | null; sessionPending?: boolean }) {
   const { copy, language } = useLanguage();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
@@ -75,8 +75,8 @@ export function HomePage({ session }: { session: Session | null }) {
               {creating ? copy.creating : copy.multi}
             </button>
           ) : (
-            <button className="btn btn-lg" onClick={() => navigate('/login?next=%2Flibrary%3Fmode%3Dselect')}>
-              {copy.multi}（{copy.login}）
+            <button className="btn btn-lg" disabled={sessionPending} onClick={() => navigate('/login?next=%2Flibrary%3Fmode%3Dselect')}>
+              {copy.multi}{!sessionPending && `（${copy.login}）`}
             </button>
           )}
         </div>
@@ -85,13 +85,13 @@ export function HomePage({ session }: { session: Session | null }) {
           <button className="btn btn-sm" onClick={() => navigate('/library')}>
             {copy.library}
           </button>
-          <button className="btn btn-sm" onClick={() => navigate(session ? '/hall' : '/login?next=%2Fhall')}>
+          <button className="btn btn-sm" onClick={() => navigate(session || sessionPending ? '/hall' : '/login?next=%2Fhall')}>
             {copy.hall}
           </button>
           <button className="btn btn-sm" onClick={() => navigate('/creations')}>
             {creationCopy(language).works}
           </button>
-          <button className="btn btn-sm" onClick={() => navigate(session ? '/friends' : '/login?next=%2Ffriends')}>
+          <button className="btn btn-sm" onClick={() => navigate(session || sessionPending ? '/friends' : '/login?next=%2Ffriends')}>
             {copy.friends}
           </button>
         </div>

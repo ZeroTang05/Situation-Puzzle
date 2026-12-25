@@ -5,6 +5,7 @@
  * 不弹提示、不打扰；成功与失败都清掉本地值，避免每次进站反复请求。
  * 服务端幂等键 invite-claim:<userId> 保证重复调用不会多发。
  */
+import { clientStorage } from '../client-storage.js';
 import { useEffect } from 'react';
 import { api } from '../api/client.js';
 import type { Session } from '../session.js';
@@ -19,20 +20,20 @@ export function useInviteRefClaim(session: Session | null): void {
   const navigate = useNavigate();
   // 任何页面带 ?ref= 进站：存下邀请码并从 URL 清掉（不污染刷新与分享）
   useEffect(() => {
-    const url = new URL(location.pathname + location.search + location.hash, window.location.origin);
-    const ref = url.searchParams.get('ref');
+    const params = new URLSearchParams(location.search);
+    const ref = params.get('ref');
     if (!ref || !REF_PATTERN.test(ref)) return;
-    localStorage.setItem(REF_KEY, ref);
-    url.searchParams.delete('ref');
-    navigate(url.pathname + url.search + url.hash, { replace: true });
+    clientStorage.setItem(REF_KEY, ref);
+    params.delete('ref');
+    navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { replace: true });
   }, [location.pathname, location.search, location.hash, navigate]);
 
   // 登录后领取一次；登出再登进另一个号时，另一个号没有存值不会误领
   useEffect(() => {
     if (!session) return;
-    const ref = localStorage.getItem(REF_KEY);
+    const ref = clientStorage.getItem(REF_KEY);
     if (!ref) return;
-    localStorage.removeItem(REF_KEY);
+    clientStorage.removeItem(REF_KEY);
     void api('/invites/claim', { method: 'POST', body: { code: ref } }).catch((err: unknown) => {
       console.warn('[invite] 领取邀请奖励失败', err);
     });

@@ -6,6 +6,7 @@ import type { ErrorCode } from '@jev/contracts';
 import { displayError, type Language } from '@jev/i18n';
 import { OtpSendError } from '../auth/otp-cooldown.js';
 import { apiUrl, authorizationHeader, captureBearerToken, isTapH5, languageHeader } from '../app-runtime.js';
+import { withRequestSignal } from './request-signal.js';
 
 export class ApiError extends Error {
   constructor(
@@ -30,6 +31,10 @@ interface RequestOptions {
 }
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return withRequestSignal(options.signal, options.timeoutMs ?? 60_000, (signal) => request<T>(path, options, signal));
+}
+
+async function request<T>(path: string, options: RequestOptions, signal: AbortSignal): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
@@ -37,7 +42,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const response = await fetch(apiUrl(path), {
     method: options.method ?? 'GET',
     headers: { ...headers, ...(options.credentials === 'omit' ? {} : authorizationHeader()), ...languageHeader() },
-    signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(options.timeoutMs ?? 60_000)]) : AbortSignal.timeout(options.timeoutMs ?? 60_000),
+    signal,
     credentials: options.credentials ?? (isTapH5 ? 'omit' : 'include'),
     ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
   }).catch((cause: unknown) => {
@@ -50,7 +55,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 
   // App 壳：登录/会话刷新响应会带 set-auth-token 头，顺手更新本地令牌
   if (options.credentials !== 'omit') captureBearerToken(response);
-  const payload = (await response.json().catch(() => null)) as
+  const payload = (await response.json().catch((error: unknown) => {
+    if (signal.aborted) throw signal.reason ?? error;
+    return null;
+  })) as
     | { data?: T; error?: { code: string; message: string; params?: Record<string, unknown> } }
     | null;
 

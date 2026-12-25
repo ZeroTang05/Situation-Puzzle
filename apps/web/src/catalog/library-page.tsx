@@ -36,7 +36,7 @@ interface PuzzlePage {
   page: number;
 }
 
-export function LibraryPage({ session }: { session: Session | null }) {
+export function LibraryPage({ session, sessionPending = false }: { session: Session | null; sessionPending?: boolean }) {
   const { copy, language } = useLanguage();
   const navigate = useNavigate();
   const back = useBack('/');
@@ -259,7 +259,7 @@ export function LibraryPage({ session }: { session: Session | null }) {
                 </span>
                 <div className="puzzle-card-actions">
                   <button className="btn btn-sm btn-primary" disabled={isPlaceholderData || openingPuzzleId !== null} onClick={() => onPick(puzzle)}>{openingPuzzleId === puzzle.id && mode === 'select' ? copy.creating : mode === 'select' ? copy.selectPuzzle : copy.solo}</button>
-                  {mode !== 'select' && <button className="btn btn-sm btn-compact" disabled={isPlaceholderData || openingPuzzleId !== null} onClick={() => void openRoomWithPuzzle(puzzle)}>{openingPuzzleId === puzzle.id ? copy.creating : copy.catalogOpenRoom}</button>}
+                  {mode !== 'select' && <button className="btn btn-sm btn-compact" disabled={sessionPending || isPlaceholderData || openingPuzzleId !== null} onClick={() => void openRoomWithPuzzle(puzzle)}>{openingPuzzleId === puzzle.id ? copy.creating : copy.catalogOpenRoom}</button>}
                 </div>
               </div>
             </footer>

@@ -7,6 +7,7 @@
  *  - TapTap H5 构建：只渲染 TapTap 一键登录（tap.login → 服务端 code2Session），
  *    邮箱注册与第三方 OAuth 收起；防沉迷由平台统一实名系统在登录链路执行。
  */
+import { clientStorage } from '../client-storage.js';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { authClient } from '../api/auth-client.js';
@@ -47,7 +48,7 @@ export function LoginPage() {
   const [notice, setNotice] = useState<string | null>(params.get('reset') ? copy.passwordResetSuccess : null);
   const [error, setError] = useState<string | null>(null);
   const sendingCode = useRef(false);
-  const [sendUntil, setSendUntil] = useState(() => readOtpDeadline(localStorage));
+  const [sendUntil, setSendUntil] = useState(() => readOtpDeadline(clientStorage));
   const [now, setNow] = useState(Date.now);
   const sendWait = remainingOtpSeconds(sendUntil, now);
   const sendLabel = sendWait
@@ -55,14 +56,14 @@ export function LoginPage() {
     : (language === 'en' ? copy.sendCodeAlt : stage === 'code' ? copy.resendCode : copy.sendCode);
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    const sync = (event: StorageEvent) => { if (event.key === otpCooldownKey) setSendUntil(readOtpDeadline(localStorage)); };
+    const sync = (event: StorageEvent) => { if (event.key === otpCooldownKey) setSendUntil(readOtpDeadline(clientStorage)); };
     window.addEventListener('storage', sync);
     return () => { window.clearInterval(interval); window.removeEventListener('storage', sync); };
   }, []);
   const rememberWait = (seconds: number) => {
     if (!seconds) return;
     const deadline = Date.now() + seconds * 1000;
-    localStorage.setItem(otpCooldownKey, String(deadline));
+    clientStorage.setItem(otpCooldownKey, String(deadline));
     setSendUntil(deadline); setNow(Date.now());
   };
 

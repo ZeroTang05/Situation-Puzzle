@@ -2,6 +2,7 @@
  * 房间页：游戏区（成对问答、讨论、提示、还原）与结算，成员管理与邀请。
  * 组队阶段在等待室页（/lobbies/:id）；本页从开局后的快照开始。所有写操作走 HTTP 命令。
  */
+import { clientStorage } from '../client-storage.js';
 import { Modal, useDialog } from '@jev/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
@@ -18,7 +19,7 @@ import { HintCapsule, useHintPlayer } from '../game/hint-capsule.js';
 import { GameHeader } from '../game/game-header.js';
 import { ChatInput } from '../game/chat-input.js';
 import { AiJudgeControls } from '../game/ai-judge-controls.js';
-import { shareTapInvite } from './taptap-invite.js';
+import { shareTapInvite } from './taptap-share.js';
 import { isTapH5 } from '../app-runtime.js';
 import { inviteUrl, confidenceLabel } from '../game/game-display.js';
 import { StoryCard } from '../game/story-card.js';
@@ -120,7 +121,7 @@ export function RoomPage({ session }: { session: Session | null }) {
       try {
         const result = await outbox.submit({ type, ...(payload !== undefined ? { payload } : {}), ...(roundId !== undefined ? { roundId } : {}), expectedControlVersion: state?.controlVersion ?? 0 });
         if (result?.inviteToken) {
-          localStorage.setItem(`jev.invite.${roomId}`, result.inviteToken);
+          clientStorage.setItem(`jev.invite.${roomId}`, result.inviteToken);
           if (copyRotatedInvite) {
             await navigator.clipboard.writeText(inviteUrl(siteOrigin(), result.inviteToken, 'room'));
             setInviteNotice(copy.inviteCopied);
@@ -217,13 +218,13 @@ export function RoomPage({ session }: { session: Session | null }) {
   // 每次读取最新令牌，重置邀请后立即使用新链接。
   const shareRoom = async () => {
     setError(null);
-    const token = localStorage.getItem(`jev.invite.${roomId}`)
+    const token = clientStorage.getItem(`jev.invite.${roomId}`)
       ?? (await run('rotate_invite', undefined, undefined, false))?.inviteToken;
     if (token) shareTapInvite('room', token, (failure) => setError(failure === 'unavailable' ? copy.tapInviteUnavailable : copy.tapInviteFailed));
   };
   const copyInvite = async () => {
     try {
-      const token = localStorage.getItem(`jev.invite.${roomId}`);
+      const token = clientStorage.getItem(`jev.invite.${roomId}`);
       if (!token) { await run('rotate_invite'); return; }
       await navigator.clipboard.writeText(inviteUrl(siteOrigin(), token, 'room'));
       setInviteNotice(copy.inviteCopied);
